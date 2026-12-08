@@ -14,6 +14,19 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## UPDATE-035-solana-conglomerate-quote-template (2026-12-08)
+Domain: Sales CRM
+Instance: opmsalescrmstage
+What: New default quote document template, "Solana Conglomerate Quote Template" (`sn_doc_html_template` on `sn_quote_mgmt_core_quote`, Global, published, category Sales Proposals), and its 4 Document Template Scripts: `sqLogo` (white logo, embedded PNG), `sqExpirationDate` (expiration date, quote date + 30 days when empty), `sqCustomerAddress` (billing address, falls back to the account) and `sqQuoteLines` (one lines table, bundles as an indented tree, struck-through list price where discounted). Cover page, parties and key figures, signature block and terms; plain HTML with OOB `${field}` tokens, no Document Template Blocks.
+Replaced: "Quote Demo Template for Solana" (`7e06a6d0...`) is gone from the repo: 19 records removed from UPDATE-009 (template, 6 blocks, 6 block contents, 6 m2m links; the now-empty `[Global]` retrieved set dropped) and its header-image copy removed from UPDATE-025 (the now-empty `[Quote Management Data Model]` retrieved set dropped). `quoteScriptDemo`, "Quote Lines", "Sales Cart Demo Template" and the block-search view stay in UPDATE-009 (`quoteScriptDemo` is still used by "Quote Lines").
+Why: the old template was a block-based layout. The new one is one self-contained template that shows bundles and discounts correctly and can be rebuilt from a single file.
+How it became the default: the OOB "Default document template" Business Rule calls `QuoteDocumentUtil.getDefaultQuoteTemplateGR()`, which returns the most recently updated `sn_doc_template` with state=published, active=true, table=`sn_quote_mgmt_core_quote` and category Sales Proposals (`74e2bfb6...`). The installer script did not set a category, so the template was invisible to that rule and to the quote's template picker until the category was set on stage on 2026-12-08. The category is in the payload. If another Sales Proposals template is edited later, it takes the default back; there is no default flag.
+Tested: installed on stage (Scripts - Background, Global) and the generated quote document checked by hand in the instance (looks right per the user). The update-set XML itself has NOT been imported through the loader yet.
+Caveats: serialised from the installer file, not exported, because the instance only returns the payloads inline; they are in sys_update_xml of the unrelated "TPS Playbook - Update action plan form layout" update set on stage. `payload_hash`/GUID fields are omitted, as in the other hand-serialised sets (009, 032). Existing quotes keep the template they already point to (e.g. QT0001185 still uses "Solana Quote Template"). On an instance that already committed the old 009/025 the old template remains until deactivated.
+File: update-sets/UPDATE-035-solana-conglomerate-quote-template.xml (also edited: UPDATE-009-quote-document-templates.xml, UPDATE-025-solana-logo-embedding.xml)
+
+---
+
 ## Contract Management plugins added to installer manifest (2026-10-26)
 Domain: Sales CRM
 What: Four store apps appended to `installer/manifest.json` under group "Contract Management", in install order: `sn_som_clm` (Contract Management for Sales CRM), `sn_cm_pro` (Contract Management Pro), `sn_cm_workspace` (Contract Workspace), `sn_cm_word_addin` (Microsoft Word Add-in for ServiceNow Contracts). Manifest is now 50 plugins; installer README and mock test count updated.

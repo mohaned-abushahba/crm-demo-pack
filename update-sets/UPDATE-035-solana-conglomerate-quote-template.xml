@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="UTF-8"?><unload unload_date="2026-12-08 22:00:00">
+<sys_remote_update_set action="INSERT_OR_UPDATE">
+<application display_value="Global">global</application>
+<application_name>Global</application_name>
+<application_scope>global</application_scope>
+<description>Solana Conglomerate Quote Template: branded HTML quote document template (sn_doc_html_template on sn_quote_mgmt_core_quote, category Sales Proposals, published) plus its 4 Document Template Scripts (sqLogo, sqExpirationDate, sqCustomerAddress, sqQuoteLines). Replaces "Quote Demo Template for Solana" and its blocks (removed from UPDATE-009 and UPDATE-025). New quotes default to it because the OOB Default document template rule picks the most recently updated published, active Sales Proposals template. Source: opmsalescrmstage (captured 2026-12-08).</description>
+<is_default>false</is_default>
+<name>UPDATE-035-solana-conglomerate-quote-template [Global]</name>
+<origin_sys_id>de31a655c3c24b146d549b11e5a1e5a5</origin_sys_id>
+<release_date/>
+<remote_base_update_set/>
+<remote_parent_id/>
+<remote_sys_id>de31a655c3c24b146d549b11e5a1e5a5</remote_sys_id>
+<state>loaded</state>
+<sys_id>de31a655c3c24b146d549b11e5a1e5a5</sys_id>
+<update_set/>
+<update_source_id/>
+<update_source_instance_id/>
+</sys_remote_update_set>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_doc_html_template_2760346d3b459b94916b37f726e45a6f</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_doc_html_template"><sn_doc_html_template action="INSERT_OR_UPDATE"><acknowledgement_text/><active>true</active><category display_value="Sales Proposals">74e2bfb64386521014a0fdc8cab8f2cc</category><custom_font/><end_date/><footer_image/><footer_image_height>50</footer_image_height><footer_image_position>CENTER</footer_image_position><footnote/><footnote_position>RIGHT</footnote_position><footnote_vertical_position>BELOW</footnote_vertical_position><header_image/><header_image_height>50</header_image_height><header_image_position>CENTER</header_image_position><html_script_body><![CDATA[<style>
+    @page {
+        margin: 16mm 14mm 18mm 14mm;
+        @bottom-center { content: element(aqFooter); }
+    }
+    body { font-family: Helvetica, Arial, sans-serif; color: #1F2937; font-size: 10pt; line-height: 1.35; }
+    p { margin: 0 0 6pt 0; }
+
+    /* Shared building blocks (used by the blocks and template scripts) */
+    table.aq { width: 100%; border-collapse: collapse; }
+    table.aq td, table.aq th { vertical-align: top; }
+    .aq-h1 { font-size: 14pt; font-weight: bold; color: #0B1220; margin: 18pt 0 3pt 0; }
+    .aq-intro { color: #4B5563; margin: 0 0 8pt 0; }
+    .aq-label { font-size: 7.5pt; font-weight: bold; color: #9A6B12; text-transform: uppercase; letter-spacing: 0.6pt; margin-bottom: 2pt; }
+    .aq-muted { color: #6B7280; font-size: 8.5pt; }
+    .aq-strong { font-weight: bold; color: #111827; }
+    .aq-strike { text-decoration: line-through; color: #9CA3AF; }
+
+    /* Brand stripe (logo colours) */
+    table.aq-stripe td { height: 5pt; padding: 0; }
+
+    /* Parties + key figures */
+    table.aq-parties td { padding: 0 10pt 0 0; width: 33%; }
+    table.aq-kpi td { padding: 8pt 10pt; background: #F3F6FB; border-right: 3pt solid #FFFFFF; }
+    table.aq-kpi td.aq-kpi-main { background: #0B1220; color: #FFFFFF; border-right: 0; }
+    table.aq-kpi td.aq-kpi-main .aq-label { color: #F5B43C; }
+    .aq-kpi-value { font-size: 13pt; font-weight: bold; color: #0B1220; }
+    .aq-kpi-main .aq-kpi-value { color: #FFFFFF; }
+
+    /* Line tables */
+    table.aq-lines thead { display: table-header-group; }
+    table.aq-lines tr { page-break-inside: avoid; }
+    table.aq-lines th { background: #0B1220; color: #FFFFFF; font-size: 8pt; font-weight: bold; padding: 5pt 6pt; text-align: right; }
+    table.aq-lines td { font-size: 8.5pt; padding: 4pt 6pt; border-bottom: 1px solid #E5E9F0; text-align: right; }
+    table.aq-lines .l { text-align: left; }
+    table.aq-lines tr.aq-root td { background: #EAF0F8; font-weight: bold; color: #0B1220; }
+    table.aq-lines tr.aq-bundle td { font-weight: bold; color: #374151; }
+    table.aq-lines tr.aq-total td { background: #F7F9FC; font-weight: bold; color: #0B1220; border-top: 1.5pt solid #0B1220; border-bottom: 0; }
+
+    /* Signatures */
+    .aq-accept { page-break-inside: avoid; }
+    table.aq-sign td { border: 1px solid #D1D9E6; padding: 9pt 8pt; font-size: 9pt; }
+    table.aq-sign tr.aq-sign-head td { background: #0B1220; color: #FFFFFF; font-weight: bold; border-color: #0B1220; }
+
+    /* Footer on every page */
+    #aqFooter { position: running(aqFooter); font-size: 7.5pt; color: #6B7280; text-align: center; }
+    #aqFooter .aq-pn::after { content: counter(page); }
+</style>
+<div id="aqFooter">Solana Conglomerate&nbsp;&nbsp;|&nbsp;&nbsp;Quotation ${number}&nbsp;&nbsp;|&nbsp;&nbsp;Page <span class="aq-pn"></span></div>
+<div class="aq-cover" style="page-break-after: always;">
+<table class="aq" style="margin-top: 0;">
+<tbody>
+<tr>
+<td style="background: #0B1220; padding: 16pt 18pt;">${template_script:sqLogo}</td>
+</tr>
+</tbody>
+</table>
+<div style="margin-top: 120pt;">
+<div class="aq-label" style="font-size: 9pt;">${short_description}</div>
+<div style="font-size: 40pt; font-weight: bold; color: #0B1220; line-height: 1.1; margin: 4pt 0 10pt 0;">Quotation</div>
+<table class="aq aq-stripe" style="width: 60%;">
+<tbody>
+<tr>
+<td style="background: #8C6BB1;">&nbsp;</td>
+<td style="background: #F5B43C;">&nbsp;</td>
+<td style="background: #6B7A99;">&nbsp;</td>
+<td style="background: #2E7D6B;">&nbsp;</td>
+<td style="background: #B5523B;">&nbsp;</td>
+<td style="background: #0B1220;">&nbsp;</td>
+</tr>
+</tbody>
+</table>
+<div class="aq-label" style="margin-top: 28pt;">Prepared for</div>
+<div style="font-size: 22pt; font-weight: bold; color: #111827;">${account}</div>
+<div class="aq-muted" style="font-size: 10pt; margin-top: 2pt;">${contact}</div>
+</div>
+<table class="aq" style="margin-top: 150pt;">
+<tbody>
+<tr>
+<td style="width: 25%; padding: 10pt 10pt 10pt 0; border-top: 1px solid #D1D9E6;">
+<div class="aq-label">Quote number</div>
+<div class="aq-strong">${number}</div>
+</td>
+<td style="width: 25%; padding: 10pt 10pt 10pt 0; border-top: 1px solid #D1D9E6;">
+<div class="aq-label">Issued</div>
+<div class="aq-strong">${Date}</div>
+</td>
+<td style="width: 25%; padding: 10pt 10pt 10pt 0; border-top: 1px solid #D1D9E6;">
+<div class="aq-label">Valid until</div>
+<div class="aq-strong">${template_script:sqExpirationDate}</div>
+</td>
+<td style="width: 25%; padding: 10pt 0; border-top: 1px solid #D1D9E6;">
+<div class="aq-label">Prepared by</div>
+<div class="aq-strong">${assigned_to}</div>
+</td>
+</tr>
+</tbody>
+</table>
+<table class="aq" style="margin-top: 8pt;">
+<tbody>
+<tr>
+<td style="background: #0B1220; color: #FFFFFF; padding: 14pt 16pt;">
+<div class="aq-label" style="color: #F5B43C;">Total contract value</div>
+<div style="font-size: 20pt; font-weight: bold;">${total_amount}</div>
+</td>
+<td style="background: #0B1220; color: #FFFFFF; padding: 14pt 16pt; text-align: right;">
+<div class="aq-label" style="color: #F5B43C;">Monthly recurring</div>
+<div style="font-size: 14pt; font-weight: bold;">${total_monthly_recurring_price_v2}</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="aq-h1" style="margin-top: 0;">Your Solana Conglomerate proposal</div>
+<p class="aq-intro">Thank you for the opportunity to support ${account}. This quotation sets out the services we have agreed, with pricing for the full ${term_month}-month term. We are happy to adjust anything before you sign.</p>
+<table class="aq aq-parties" style="margin-top: 10pt;">
+<tbody>
+<tr>
+<td>
+<div class="aq-label">Prepared for</div>
+<div class="aq-strong">${account}</div>
+<div>${contact}</div>
+<div class="aq-muted" style="margin-top: 3pt;">${template_script:sqCustomerAddress}</div>
+</td>
+<td>
+<div class="aq-label">Prepared by</div>
+<div class="aq-strong">Solana Conglomerate</div>
+<div>${assigned_to}</div>
+<div class="aq-muted" style="margin-top: 3pt;">${assigned_to.email}</div>
+</td>
+<td>
+<div class="aq-label">Quote details</div>
+<div class="aq-strong">${number}</div>
+<div>Issued ${Date}</div>
+<div>Valid until ${template_script:sqExpirationDate}</div>
+</td>
+</tr>
+</tbody>
+</table>
+<table class="aq aq-kpi" style="margin-top: 14pt;">
+<tbody>
+<tr>
+<td style="width: 22%;">
+<div class="aq-label">Monthly recurring</div>
+<div class="aq-kpi-value">${total_monthly_recurring_price_v2}</div>
+</td>
+<td style="width: 18%;">
+<div class="aq-label">One-time</div>
+<div class="aq-kpi-value">${total_one_time_price}</div>
+</td>
+<td style="width: 30%;">
+<div class="aq-label">Contract term</div>
+<div class="aq-kpi-value">${term_month} months</div>
+<div class="aq-muted">${contract_start_date} to ${contract_end_date}</div>
+</td>
+<td class="aq-kpi-main" style="width: 30%;">
+<div class="aq-label">Total contract value</div>
+<div class="aq-kpi-value">${total_amount}</div>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="aq-h1">Services</div>
+<p class="aq-intro">Bundles are listed with the services they include. Prices appear on each service, and a struck-through list price shows where a discount has been applied.</p>
+${template_script:sqQuoteLines}
+<div class="aq-accept">
+<div class="aq-h1">Acknowledged and accepted</div>
+<table class="aq aq-sign">
+<tbody>
+<tr class="aq-sign-head">
+<td style="width: 15%;">Buyer</td>
+<td style="width: 35%;">${account}</td>
+<td style="width: 15%;">Seller</td>
+<td style="width: 35%;">Solana Conglomerate</td>
+</tr>
+<tr>
+<td>Signature</td>
+<td>&nbsp;</td>
+<td>Signature</td>
+<td>&nbsp;</td>
+</tr>
+<tr>
+<td>Name</td>
+<td>${external_signer}</td>
+<td>Name</td>
+<td>${internal_signer}</td>
+</tr>
+<tr>
+<td>Title</td>
+<td>${external_signer.title}</td>
+<td>Title</td>
+<td>${internal_signer.title}</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>&nbsp;</td>
+<td>Date</td>
+<td>&nbsp;</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div style="page-break-before: always;">
+<div class="aq-h1" style="margin-top: 0;">Terms and conditions</div>
+<div class="aq-label" style="margin-top: 10pt;">Contract term</div>
+<p>The initial contract term is ${term_month} months, starting ${contract_start_date} and ending ${contract_end_date}. Recurring charges are billed monthly from the start date. Solana Conglomerate will present renewal options ahead of the end date. Updated agreements are issued when there are significant changes to contract language, services or pricing.</p>
+<div class="aq-label" style="margin-top: 10pt;">Pricing and payment</div>
+<p>Prices in this quotation exclude taxes, shipping, handling and other applicable fees unless otherwise specified.</p>
+<p>Payment for the products and services is due in accordance with the payment terms in this quotation. The standard payment term is net 30 days from the invoice date unless otherwise specified. Late payments may incur a late fee of 1.5% per month or the maximum rate allowed by applicable law, whichever is lower.</p>
+<div class="aq-label" style="margin-top: 10pt;">Delivery and installation</div>
+<p>Delivery times are estimates based on the availability of products and services. Solana Conglomerate will make reasonable efforts to meet the delivery timeline, but delays may occur due to factors beyond its control, such as supply chain disruptions or shipping delays.</p>
+<p>Where installation or setup services are part of this quotation, the Client agrees to provide the access to facilities, equipment and systems needed for installation, and is responsible for any required infrastructure or pre-installation requirements unless otherwise stated.</p>
+<div class="aq-label" style="margin-top: 10pt;">Changes to the quotation</div>
+<p>Any changes or additions to the products, services or terms in this quotation require a new quotation or amendment, and may affect pricing, delivery schedules and other terms. Additional services requested after acceptance are subject to availability and may incur additional charges.</p>
+<div class="aq-label" style="margin-top: 10pt;">Warranty and support</div>
+<p>Solana Conglomerate provides a standard warranty on the products and services in this quotation. Warranty periods vary by product and service type, and specific warranty terms will be provided in the final agreement. Support and maintenance are provided in accordance with the applicable support agreement.</p>
+<div class="aq-label" style="margin-top: 10pt;">Cancellation or termination</div>
+<p>The Client may cancel this quotation before acceptance. After acceptance, cancellation or termination may incur a cancellation fee, and the Client is responsible for the cost of any work performed or products delivered up to the point of cancellation.</p>
+<div class="aq-label" style="margin-top: 10pt;">Assignment</div>
+<p>The Client may not assign or transfer its rights or obligations under this quotation without the prior written consent of Solana Conglomerate.</p>
+<p style="margin-top: 12pt;">By accepting this quotation, the Client agrees to the terms and conditions above. This agreement becomes effective on the date of acceptance by the Client.</p>
+</div>
+]]]]><![CDATA[></html_script_body><language>en</language><left_right_margin>36</left_right_margin><name>Solana Conglomerate Quote Template</name><owner/><page_number_config/><page_size>LETTER</page_size><sanitize>false</sanitize><set_signing_order>true</set_signing_order><signing_type>servicenow_sign</signing_type><source_template/><start_date/><state>published</state><storage_destination>attachment</storage_destination><sys_class_name>sn_doc_html_template</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-12-08 21:48:43</sys_created_on><sys_domain>global</sys_domain><sys_id>2760346d3b459b94916b37f726e45a6f</sys_id><sys_mod_count>1</sys_mod_count><sys_name>Solana Conglomerate Quote Template</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_doc_html_template_2760346d3b459b94916b37f726e45a6f</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-12-08 21:54:43</sys_updated_on><table>sn_quote_mgmt_core_quote</table><template_date_format/><toc_config/><top_bottom_margin>72</top_bottom_margin><user_criteria/></sn_doc_html_template><sys_translated_text action="delete_multiple" query="documentkey=2760346d3b459b94916b37f726e45a6f"/></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-035-solana-conglomerate-quote-template [Global]">de31a655c3c24b146d549b11e5a1e5a5</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>e25a3b8b39c2fda3d31c294f852e7c56</sys_id>
+<table>sn_quote_mgmt_core_quote</table>
+<target_name>Solana Conglomerate Quote Template</target_name>
+<type>HTML Template</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view></view>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_doc_template_script_ab60342d3b459b94916b37f726e45a32</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_doc_template_script"><sn_doc_template_script action="INSERT_OR_UPDATE"><name>sqLogo</name><script><![CDATA[(function runTemplateScript(target /*GlideRecord for target task*/ , docTemplate /*GlideRecord for doc template*/ ) {
+    // White Solana Conglomerate logo (embedded PNG) for the navy band on the cover page.
+    return '<img src="data:image/png;base64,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" alt="Solana Conglomerate" style="height: 20pt;">';
+})(target, docTemplate);
+]]]]><![CDATA[></script><sys_class_name>sn_doc_template_script</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-12-08 21:48:43</sys_created_on><sys_domain>global</sys_domain><sys_id>ab60342d3b459b94916b37f726e45a32</sys_id><sys_mod_count>0</sys_mod_count><sys_name>sqLogo</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_doc_template_script_ab60342d3b459b94916b37f726e45a32</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-12-08 21:48:43</sys_updated_on></sn_doc_template_script></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-035-solana-conglomerate-quote-template [Global]">de31a655c3c24b146d549b11e5a1e5a5</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>03fc054c0e49dab346af9c4397a833ee</sys_id>
+<target_name>sqLogo</target_name>
+<type>Document Template Script</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view></view>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_doc_template_script_af60346d3b459b94916b37f726e45a5d</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_doc_template_script"><sn_doc_template_script action="INSERT_OR_UPDATE"><name>sqExpirationDate</name><script><![CDATA[(function runTemplateScript(target /*GlideRecord for target task*/ , docTemplate /*GlideRecord for doc template*/ ) {
+    // Quote expiration date; when empty, defaults to quote date + VALID_DAYS.
+    var VALID_DAYS = 30;
+
+    var gdt;
+    if (target.getValue('expiration_date')) {
+        gdt = new GlideDateTime(target.getValue('expiration_date'));
+    } else {
+        gdt = new GlideDateTime(target.getValue('quote_date') || target.getValue('sys_created_on'));
+        gdt.addDaysUTC(VALID_DAYS);
+    }
+    return gdt.getLocalDate().getDisplayValue();
+
+})(target, docTemplate);
+]]]]><![CDATA[></script><sys_class_name>sn_doc_template_script</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-12-08 21:48:43</sys_created_on><sys_domain>global</sys_domain><sys_id>af60346d3b459b94916b37f726e45a5d</sys_id><sys_mod_count>0</sys_mod_count><sys_name>sqExpirationDate</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_doc_template_script_af60346d3b459b94916b37f726e45a5d</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-12-08 21:48:43</sys_updated_on></sn_doc_template_script></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-035-solana-conglomerate-quote-template [Global]">de31a655c3c24b146d549b11e5a1e5a5</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>59548ae83c93099bc3891d7cdd5371a2</sys_id>
+<target_name>sqExpirationDate</target_name>
+<type>Document Template Script</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view></view>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_doc_template_script_ab60346d3b459b94916b37f726e45a63</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_doc_template_script"><sn_doc_template_script action="INSERT_OR_UPDATE"><name>sqCustomerAddress</name><script><![CDATA[(function runTemplateScript(target /*GlideRecord for target task*/ , docTemplate /*GlideRecord for doc template*/ ) {
+    // Billing address from the quote; falls back to the account address when the quote has none.
+
+    function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function fmt(street, city, state, zip, country) {
+        var line2 = [city, [state, zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+        return [street, line2, country].filter(Boolean).map(esc).join('<br>');
+    }
+
+    if (target.getValue('billing_street') || target.getValue('billing_city')) {
+        return fmt(target.getValue('billing_street'), target.getValue('billing_city'),
+            target.getValue('billing_state'), target.getValue('billing_zip'), target.getValue('billing_country'));
+    }
+    var acc = target.account.getRefRecord();
+    if (acc && acc.isValidRecord()) {
+        return fmt(acc.getValue('street'), acc.getValue('city'), acc.getValue('state'),
+            acc.getValue('zip'), acc.getValue('country') || target.getValue('billing_country'));
+    }
+    return esc(target.getValue('billing_country'));
+
+})(target, docTemplate);
+]]]]><![CDATA[></script><sys_class_name>sn_doc_template_script</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-12-08 21:48:43</sys_created_on><sys_domain>global</sys_domain><sys_id>ab60346d3b459b94916b37f726e45a63</sys_id><sys_mod_count>0</sys_mod_count><sys_name>sqCustomerAddress</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_doc_template_script_ab60346d3b459b94916b37f726e45a63</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-12-08 21:48:43</sys_updated_on></sn_doc_template_script></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-035-solana-conglomerate-quote-template [Global]">de31a655c3c24b146d549b11e5a1e5a5</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>24c278a06fc94c08a421de6eb656a230</sys_id>
+<target_name>sqCustomerAddress</target_name>
+<type>Document Template Script</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view></view>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_doc_template_script_a760346d3b459b94916b37f726e45a69</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_doc_template_script"><sn_doc_template_script action="INSERT_OR_UPDATE"><name>sqQuoteLines</name><script><![CDATA[(function runTemplateScript(target /*GlideRecord for target task*/ , docTemplate /*GlideRecord for doc template*/ ) {
+    // All quote lines in one table, rendered as an indented bundle tree.
+    // Prices show on the line that owns them (leaf services, or a bundle's own charge),
+    // so nothing is double counted. Total = sum of the root (top-level) lines.
+
+    var SYMBOLS = { USD: '$', EUR: '€', GBP: '£', CAD: 'CA$', AUD: 'A$' };
+    var cur = target.getDisplayValue('currency') || 'USD';
+    var sym = SYMBOLS[cur] || (cur + ' ');
+
+    function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    function money(n) {
+        var neg = n < 0, s = Math.abs(n).toFixed(2).split('.');
+        s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return (neg ? '-' : '') + sym + s.join('.');
+    }
+    function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // 1. Load every line on the quote
+    var nodes = {}, order = [];
+    var gr = new GlideRecordSecure('sn_quote_mgmt_core_quote_line_item');
+    gr.addQuery('quote', target.getUniqueValue());
+    gr.orderBy('number');
+    gr.query();
+    while (gr.next()) {
+        var id = gr.getUniqueValue();
+        nodes[id] = {
+            id: id,
+            parent: gr.getValue('parent_line_item'),
+            children: [],
+            name: gr.getDisplayValue('product_offering'),
+            qty: gr.getDisplayValue('quantity'),
+            list: num(gr.getValue('list_price')),
+            net: num(gr.getValue('unit_price')),
+            mrc: num(gr.getValue('cumulative_monthly_recurring_price_v2')),
+            otc: num(gr.getValue('cumulative_one_time_price')),
+            tcv: num(gr.getValue('cumulative_net_price'))
+        };
+        order.push(id);
+    }
+    if (!order.length) return '';
+
+    // 2. Build the tree; lines whose parent is missing are treated as roots
+    var roots = [];
+    order.forEach(function(id) {
+        var n = nodes[id];
+        if (n.parent && nodes[n.parent]) nodes[n.parent].children.push(n);
+        else roots.push(n);
+    });
+
+    // Hide the one-time column when nothing on the quote has a one-time charge
+    var hasOtc = order.some(function(id) { return nodes[id].otc !== 0; });
+
+    // 3. Render
+    function own(n, f) {
+        return n[f] - n.children.reduce(function(s, c) { return s + c[f]; }, 0);
+    }
+    function priceCells(n) {
+        var leaf = !n.children.length;
+        var m = leaf ? n.mrc : own(n, 'mrc'), o = leaf ? n.otc : own(n, 'otc'), t = leaf ? n.tcv : own(n, 'tcv');
+        var priced = leaf || Math.abs(m) + Math.abs(o) + Math.abs(t) > 0.005;
+        if (!priced) return '<td></td><td></td><td></td>' + (hasOtc ? '<td></td>' : '') + '<td></td>';
+        var disc = n.list > n.net + 0.005;
+        var listCell = (leaf || n.list) ? '<span class="' + (disc ? 'aq-strike' : '') + '">' + money(n.list) + '</span>' : '';
+        var netCell = (leaf || n.net) ? money(n.net) : '';
+        return '<td>' + listCell + '</td><td>' + netCell + '</td><td>' + money(m) + '</td>' +
+            (hasOtc ? '<td>' + money(o) + '</td>' : '') + '<td>' + money(t) + '</td>';
+    }
+    function rows(n, depth) {
+        var cls = depth === 0 ? 'aq-root' : (n.children.length ? 'aq-bundle' : 'aq-leaf');
+        var html = '<tr class="' + cls + '"><td class="l" style="padding-left:' + (6 + depth * 12) + 'pt">' + esc(n.name) +
+            '</td><td>' + esc(n.qty) + '</td>' + priceCells(n) + '</tr>';
+        n.children.forEach(function(c) { html += rows(c, depth + 1); });
+        return html;
+    }
+
+    var head = '<thead><tr><th class="l" style="width:34%">Service</th><th style="width:6%">Qty</th>' +
+        '<th>Unit list</th><th>Unit net</th><th>Monthly</th>' + (hasOtc ? '<th>One-time</th>' : '') +
+        '<th>Term total</th></tr></thead>';
+
+    var m = 0, o = 0, t = 0, body = '';
+    roots.forEach(function(r) { m += r.mrc; o += r.otc; t += r.tcv; body += rows(r, 0); });
+    var term = target.getValue('term_month');
+    return '<table class="aq aq-lines">' + head + '<tbody>' + body +
+        '<tr class="aq-total"><td class="l" colspan="4">Total' + (term ? ' (' + parseInt(term, 10) + ' months)' : '') +
+        '</td><td>' + money(m) + '</td>' + (hasOtc ? '<td>' + money(o) + '</td>' : '') + '<td>' + money(t) + '</td></tr>' +
+        '</tbody></table>';
+
+})(target, docTemplate);
+]]]]><![CDATA[></script><sys_class_name>sn_doc_template_script</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-12-08 21:48:43</sys_created_on><sys_domain>global</sys_domain><sys_id>a760346d3b459b94916b37f726e45a69</sys_id><sys_mod_count>0</sys_mod_count><sys_name>sqQuoteLines</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_doc_template_script_a760346d3b459b94916b37f726e45a69</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-12-08 21:48:43</sys_updated_on></sn_doc_template_script></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-035-solana-conglomerate-quote-template [Global]">de31a655c3c24b146d549b11e5a1e5a5</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>b88bb7d1aee132be01fb69057524bae2</sys_id>
+<target_name>sqQuoteLines</target_name>
+<type>Document Template Script</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view></view>
+</sys_update_xml>
+</unload>
