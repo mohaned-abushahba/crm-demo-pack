@@ -941,6 +941,21 @@ Caveats:
 File: seed/manifest.json, seed/data/325-sn_quota_core_sales_quota.json, seed/dist/golden-demo-seed.json,
 seed/tools/extract.py, seed/tools/bundle.py, skills/golden-demo-seed-loader/scripts/loader.js
 
+---
+
+## UPDATE-033-restricted-access-sales-personas-territories (2026-11-16, extended 2026-11-17)
+Domain: Sales CRM
+Instance: opmsalescrmstage (rebuild of krupacrm "Territory Team", Sales Common)
+What: Read-only **Solution Consultant** territory member role. The krupacrm doc calls it "Sales Engineer". Responsibility "Sales Solution Consultant" (`028dff9a…`), related-party configs "Solution Consultant" on `sn_tp_territory` (`a7ad37da…`) and `sn_opty_mgmt_core_opportunity` (`73ad37da…`), and 9 territory RACs copied from OOB Solution Sales Executive with `access_levels = READ`. 12 records, all in scope `sn_sales_common`.
+Why: Territory-based related-party access demo. AE edits Quotes/Opportunities in their territory, an SC in the same territory views header and lines read-only, an AE from another territory can't see them. OOB Solution Sales Executive grants R/W/C/F on Quote/Opportunity/Lead, so a separate read-only responsibility is needed.
+Source: the supplied `TerritoryTeam.xml` held only the `sys_update_set` header (it is krupacrm's Sales Common *Default* set, renamed; 0 `sys_update_xml`). By decision it was rebuilt on stage instead of imported. 2026-12-07: the full export arrived (19 changes). It is archived at `docs/territory-team/krupacrm-TerritoryTeam-full-2026-12-07.xml` without its 5 unrelated records (DocuSign envelopes, "enosix copy" macroponent, Contract Document Revision table). It replaces the header-only copy. It is a reference only; UPDATE-033 stays the deployable set (README §1a).
+Tested: doc step 7 acceptance matrix passes on stage for dedicated test users (`territory.test.asher` / `.max` / `.ethan`, only `sales_restricted_agent`). Checked by impersonation through the ACL engine, one user per transaction. The workspace UI was not clicked through.
+Side effects on stage (fixed): the first test memberships were `primary`, so UPDATE-005's "Sync Sales Owner from Territory Membership" moved `sales_owner` on Boxeo, Gatelynx AI, Progantic, Redwood Cloud, Hudson Yards and Liberty Lands to the test users, and OOB created 6 account-team rows. Owners were restored from sys_audit, memberships set to `secondary`, and ATM rows deactivated (still to delete, see OPEN-ITEMS).
+Data (not in the set, not seeded): 3 test users, their memberships and member roles; East test quote QT0001175 + line on Hudson Yards / OPTY0001097.
+Details: `docs/territory-team/README.md` (krupacrm → golden-demo persona/territory reconciliation, steps, results, gotchas).
+File: update-sets/UPDATE-033-restricted-access-sales-personas-territories.xml, docs/territory-team/
+2026-11-17: renamed on stage and in the repo to **UPDATE-033 Restricted access for Sales personas to Territories [Sales Common]** (was "Territory Team - Solution Consultant access"). Extended from 12 to 18 records with the territory memberships (secondary, 2026-11-17 → 2029-12-31) and member roles of the real SCRM personas that had none: Max Blaze → AMS-West and Priya Nair → AMS (Sales Solution Consultant), Asher Sky_Boxeo → California (Account Executive). The other 16 SCRM-Account Exec Team members already had primary memberships with the Account Executive responsibility. Tested by impersonation: the SCs are territory-scoped and read-only. The AEs are **not** territory-scoped, because SCRM-Account Exec Team grants `sales_agent`, `quote_ai`, `order_agent` and `sales_process_manager`, which include quote/opportunity writer, viewer or admin. The roles were left unchanged by decision; see `docs/territory-team/README.md` §7.
+
 ## seed Marcus Patel + SCRM-Partner Ops sn_prm.partner_ui grant (2026-11-17)
 Instance: opmsalescrmstage (source of the grants; `seed/data/expected-user-roles.json` top-level `source` stays `opmsalescrm1`)
 What:

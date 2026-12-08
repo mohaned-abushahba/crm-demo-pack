@@ -1,0 +1,1070 @@
+<?xml version="1.0" encoding="UTF-8"?><unload unload_date="2026-12-07 21:14:57">
+<sys_remote_update_set action="INSERT_OR_UPDATE">
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<application_name>Sales Common</application_name>
+<application_scope>sn_sales_common</application_scope>
+<application_version>8.2.0</application_version>
+<collisions/>
+<commit_date/>
+<deleted/>
+<description>Automatically created by the system</description>
+<inserted/>
+<name>Territory Team</name>
+<origin_sys_id/>
+<parent display_value=""/>
+<release_date/>
+<remote_base_update_set display_value=""/>
+<remote_parent_id/>
+<remote_sys_id>f123e40bcf1c1f5011d4b0783c851c1e</remote_sys_id>
+<state>loaded</state>
+<summary/>
+<sys_class_name>sys_remote_update_set</sys_class_name>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>be1fdb0993055b50cdfefc212103d6fd</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<update_set display_value=""/>
+<update_source display_value=""/>
+<updated/>
+</sys_remote_update_set>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_def_7770b20b93181310cdfefc212103d629</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_customerservice_responsibility_def"><sn_customerservice_responsibility_def action="INSERT_OR_UPDATE"><applicable_to/><description/><name>Sales Engineer</name><sys_class_name>sn_customerservice_responsibility_def</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 16:12:14</sys_created_on><sys_domain>global</sys_domain><sys_id>7770b20b93181310cdfefc212103d629</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Sales Engineer</sys_name><sys_package display_value="Sales Common" source="sn_sales_common">542ef8579385795032e8b8284dba1023</sys_package><sys_policy/><sys_scope display_value="Sales Common">542ef8579385795032e8b8284dba1023</sys_scope><sys_update_name>sn_customerservice_responsibility_def_7770b20b93181310cdfefc212103d629</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 16:12:14</sys_updated_on><type>sys_user</type><unique>false</unique></sn_customerservice_responsibility_def><sys_translated_text action="delete_multiple" query="documentkey=7770b20b93181310cdfefc212103d629"/></record_update>]]></payload>
+<payload_hash>-1234146641</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>361fdb0993055b50cdfefc212103d6ff</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a1d29b0000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name>Sales Engineer</target_name>
+<type>Responsibility Definition</type>
+<update_domain>global</update_domain>
+<update_guid>7e80f20b1b181310d865f6c76ece2d0a</update_guid>
+<update_guid_history>7e80f20b1b181310d865f6c76ece2d0a:-1234146641</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_06869b4343f36ad0583ecd60afb8f28f</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;customer_contact&lt;/accessible_entities&gt;
+&lt;accessible_entity_field/&gt;
+&lt;accessible_entity_filter table="customer_contact"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_tp_crm_extn_territory_membership_responsibility&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;ADVANCED&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;territory_membership.territory.number&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+    return new sn_sales_territory.TerritoryUtil().getTerritoryPath(accessibleTableGR.account.primary_sales_territory);
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_tp_crm_extn_territory_membership_responsibility"&gt;territory_membership.userDYNAMIC90d1921e5f510100a9ad2572f2b477fe^territory_membership.active=true^territory_membership.from&amp;lt;=javascript:gs.endOfCurrentMinute()^territory_membership.to&amp;gt;=javascript:gs.beginningOfCurrentMinute()^EQ&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:19:19&lt;/sys_created_on&gt;
+&lt;sys_id&gt;06869b4343f36ad0583ecd60afb8f28f&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_06869b4343f36ad0583ecd60afb8f28f&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:19:19&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>1548834310</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>7a1fdb0993055b50cdfefc212103d6ff</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a887000000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>4232fa8b0618131098c3e7f616202417</update_guid>
+<update_guid_history>4232fa8b0618131098c3e7f616202417:1548834310,48d1728bda18131003986a3e03840dfc:-1255459790,8cd1728b2b18131087538300cf1215f8:-632330783</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_5446934343f36ad0583ecd60afb8f2a1</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;csm_consumer&lt;/accessible_entities&gt;
+&lt;accessible_entity_field/&gt;
+&lt;accessible_entity_filter table="csm_consumer"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_tp_crm_extn_territory_membership_responsibility&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;ADVANCED&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;territory_membership.territory.number&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+    return new sn_sales_territory.TerritoryUtil().getTerritoryPath(accessibleTableGR.primary_sales_territory);
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_tp_crm_extn_territory_membership_responsibility"&gt;territory_membership.userDYNAMIC90d1921e5f510100a9ad2572f2b477fe^territory_membership.active=true^territory_membership.from&amp;lt;=javascript:gs.endOfCurrentMinute()^territory_membership.to&amp;gt;=javascript:gs.beginningOfCurrentMinute()^EQ&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:19:19&lt;/sys_created_on&gt;
+&lt;sys_id&gt;5446934343f36ad0583ecd60afb8f2a1&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_5446934343f36ad0583ecd60afb8f2a1&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:19:19&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>-1248240345</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>be1fdb0993055b50cdfefc212103d6ff</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a8873b0000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>8e32fa8bd41813104dd1c7a8002e8d1b</update_guid>
+<update_guid_history>8e32fa8bd41813104dd1c7a8002e8d1b:-1248240345,98d1f28b6b181310de938f81144ab957:242432851,d8d1f28bed181310f06bd13b8dd89f55:128478921</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_694a0cc5ff77621012fbffffffffff9f</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;csm_consumer&lt;/accessible_entities&gt;
+&lt;accessible_entity_field&gt;sys_id&lt;/accessible_entity_field&gt;
+&lt;accessible_entity_filter table="csm_consumer"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_opty_mgmt_core_opportunity_team_member&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;SIMPLE&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;opportunity.consumer&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+	var validFieldValues = [];
+
+	// Add your logic here to populate validFieldValues based on accessibleTableGR
+
+	return validFieldValues.join(',');
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_opty_mgmt_core_opportunity_team_member"&gt;memberDYNAMIC90d1921e5f510100a9ad2572f2b477fe^EQ&lt;item endquery="false" field="member" goto="false" newquery="false" operator="DYNAMIC" or="false" value="90d1921e5f510100a9ad2572f2b477fe"/&gt;
+&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:10:17&lt;/sys_created_on&gt;
+&lt;sys_id&gt;694a0cc5ff77621012fbffffffffff9f&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_694a0cc5ff77621012fbffffffffff9f&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:10:17&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>-744516291</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>f21f1f0993055b50cdfefc212103d600</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a8875e0000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>0a32fa8b9b181310e6de16b51de0ab1e</update_guid>
+<update_guid_history>0a32fa8b9b181310e6de16b51de0ab1e:-744516291,d0d1f28b9b181310580c4ae27915115c:746156905,14d1f28b0b1813108b62c02b3731e25a:-778622169</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_772b8449ff77621012fbffffffffff35</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;customer_account&lt;/accessible_entities&gt;
+&lt;accessible_entity_field&gt;sys_id&lt;/accessible_entity_field&gt;
+&lt;accessible_entity_filter table="customer_account"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_opty_mgmt_core_opportunity_team_member&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;SIMPLE&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;opportunity.account&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+	var validFieldValues = [];
+
+	// Add your logic here to populate validFieldValues based on accessibleTableGR
+
+	return validFieldValues.join(',');
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_opty_mgmt_core_opportunity_team_member"&gt;memberDYNAMIC90d1921e5f510100a9ad2572f2b477fe^EQ&lt;item endquery="false" field="member" goto="false" newquery="false" operator="DYNAMIC" or="false" value="90d1921e5f510100a9ad2572f2b477fe"/&gt;
+&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:10:17&lt;/sys_created_on&gt;
+&lt;sys_id&gt;772b8449ff77621012fbffffffffff35&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_772b8449ff77621012fbffffffffff35&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:10:17&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>610539186</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>be1f1f0993055b50cdfefc212103d67c</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a8877f0000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>46323e8b6b1813107f6fcf3db8091a26</update_guid>
+<update_guid_history>46323e8b6b1813107f6fcf3db8091a26:610539186,5cd1f28b0f18131051038d200f51c360:2101212382,9cd1f28bad181310b3e11000492b785e:-1351265728</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_8c8ac009ff77621012fbffffffffff5d</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;sn_customerservice_team_member&lt;/accessible_entities&gt;
+&lt;accessible_entity_field&gt;account&lt;/accessible_entity_field&gt;
+&lt;accessible_entity_filter table="sn_customerservice_team_member"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_opty_mgmt_core_opportunity_team_member&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;SIMPLE&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;opportunity.account&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+	var validFieldValues = [];
+
+	// Add your logic here to populate validFieldValues based on accessibleTableGR
+
+	return validFieldValues.join(',');
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_opty_mgmt_core_opportunity_team_member"&gt;memberDYNAMIC90d1921e5f510100a9ad2572f2b477fe^EQ&lt;item endquery="false" field="member" goto="false" newquery="false" operator="DYNAMIC" or="false" value="90d1921e5f510100a9ad2572f2b477fe"/&gt;
+&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:10:17&lt;/sys_created_on&gt;
+&lt;sys_id&gt;8c8ac009ff77621012fbffffffffff5d&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_8c8ac009ff77621012fbffffffffff5d&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:10:17&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>1677032364</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>f21f1f0993055b50cdfefc212103d67d</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a8879e0000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>ce323e8b701813102a200d776ddcce28</update_guid>
+<update_guid_history>ce323e8b701813102a200d776ddcce28:1677032364,94d1f28b96181310145019bd6c880b65:-1127261736,d4d1f28b7f181310bc6c908d5a5bee63:-1768903296</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_8eba4809ff77621012fbffffffffffae</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;account_address_relationship&lt;/accessible_entities&gt;
+&lt;accessible_entity_field&gt;account&lt;/accessible_entity_field&gt;
+&lt;accessible_entity_filter table="account_address_relationship"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_opty_mgmt_core_opportunity_team_member&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;SIMPLE&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;opportunity.account&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+	var validFieldValues = [];
+
+	// Add your logic here to populate validFieldValues based on accessibleTableGR
+
+	return validFieldValues.join(',');
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_opty_mgmt_core_opportunity_team_member"&gt;memberDYNAMIC90d1921e5f510100a9ad2572f2b477fe^EQ&lt;item endquery="false" field="member" goto="false" newquery="false" operator="DYNAMIC" or="false" value="90d1921e5f510100a9ad2572f2b477fe"/&gt;
+&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:10:17&lt;/sys_created_on&gt;
+&lt;sys_id&gt;8eba4809ff77621012fbffffffffffae&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_8eba4809ff77621012fbffffffffffae&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:10:17&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>-1974871220</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>3a1f1f0993055b50cdfefc212103d67d</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a887c70000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>ce323e8bc8181310409b8bcc48a5452b</update_guid>
+<update_guid_history>ce323e8bc8181310409b8bcc48a5452b:-1974871220,94d1f28bf518131099ca77387f0ac676:-484198024,d4d1f28b9e181310e9f2590116262a74:-164867515</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_b95a7b4743f36ad0583ecd60afb8f269</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;account_address_relationship&lt;/accessible_entities&gt;
+&lt;accessible_entity_field/&gt;
+&lt;accessible_entity_filter table="account_address_relationship"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_tp_crm_extn_territory_membership_responsibility&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;ADVANCED&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;territory_membership.territory.number&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+    return new sn_sales_territory.TerritoryUtil().getTerritoryPath(accessibleTableGR.account.primary_sales_territory);
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_tp_crm_extn_territory_membership_responsibility"&gt;territory_membership.userDYNAMIC90d1921e5f510100a9ad2572f2b477fe^territory_membership.active=true^territory_membership.from&amp;lt;=javascript:gs.endOfCurrentMinute()^territory_membership.to&amp;gt;=javascript:gs.beginningOfCurrentMinute()^EQ&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:19:19&lt;/sys_created_on&gt;
+&lt;sys_id&gt;b95a7b4743f36ad0583ecd60afb8f269&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_b95a7b4743f36ad0583ecd60afb8f269&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:19:19&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>816802630</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>7e1f1f0993055b50cdfefc212103d67d</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a888080000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>c6323e8bb4181310a1155eca49323431</update_guid>
+<update_guid_history>c6323e8bb4181310a1155eca49323431:816802630,90d1f28b82181310c7150592be9c2f83:-1987491470,d0d1f28bb518131075ce6957a92a2181:-752770069</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_d5761b4343f36ad0583ecd60afb8f23a</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;customer_account&lt;/accessible_entities&gt;
+&lt;accessible_entity_field/&gt;
+&lt;accessible_entity_filter table="customer_account"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_tp_crm_extn_territory_membership_responsibility&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;ADVANCED&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;territory_membership.territory.number&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+    return new sn_sales_territory.TerritoryUtil().getTerritoryPath(accessibleTableGR.primary_sales_territory);
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_tp_crm_extn_territory_membership_responsibility"&gt;territory_membership.userDYNAMIC90d1921e5f510100a9ad2572f2b477fe^territory_membership.active=true^territory_membership.from&amp;lt;=javascript:gs.endOfCurrentMinute()^territory_membership.to&amp;gt;=javascript:gs.beginningOfCurrentMinute()^EQ&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:19:19&lt;/sys_created_on&gt;
+&lt;sys_id&gt;d5761b4343f36ad0583ecd60afb8f23a&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_d5761b4343f36ad0583ecd60afb8f23a&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:19:19&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>-1943342809</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>b21f1f0993055b50cdfefc212103d67e</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a888340000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>02323e8b88181310b27480fcce397035</update_guid>
+<update_guid_history>02323e8b88181310b27480fcce397035:-1943342809,94d1f28bff181310e645d07623d0b68a:-452669613,d4d1f28bc7181310e5a89bd7e06cfa88:-644049035</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_e6eacc09ff77621012fbffffffffff4d</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;customer_contact&lt;/accessible_entities&gt;
+&lt;accessible_entity_field&gt;account&lt;/accessible_entity_field&gt;
+&lt;accessible_entity_filter table="customer_contact"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_opty_mgmt_core_opportunity_team_member&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;SIMPLE&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;opportunity.account&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+	var validFieldValues = [];
+
+	// Add your logic here to populate validFieldValues based on accessibleTableGR
+
+	return validFieldValues.join(',');
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_opty_mgmt_core_opportunity_team_member"&gt;memberDYNAMIC90d1921e5f510100a9ad2572f2b477fe^EQ&lt;item endquery="false" field="member" goto="false" newquery="false" operator="DYNAMIC" or="false" value="90d1921e5f510100a9ad2572f2b477fe"/&gt;
+&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:10:17&lt;/sys_created_on&gt;
+&lt;sys_id&gt;e6eacc09ff77621012fbffffffffff4d&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_e6eacc09ff77621012fbffffffffff4d&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:10:17&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>1788407052</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>f61f1f0993055b50cdfefc212103d67e</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a888550000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>8a323e8b32181310c033e2db565a2c37</update_guid>
+<update_guid_history>8a323e8b32181310c033e2db565a2c37:1788407052,94d1f28b1d18131031366f845bf6ba9b:-1015887048,d4d1f28bdd18131018940d2fb37ab199:2007871375</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_responsibility_access_config_f33ab74743f36ad0583ecd60afb8f2ef</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update&gt;&lt;sn_customerservice_responsibility_access_config action="INSERT_OR_UPDATE"&gt;
+&lt;access_levels&gt;READ&lt;/access_levels&gt;
+&lt;accessible_entities&gt;sn_customerservice_team_member&lt;/accessible_entities&gt;
+&lt;accessible_entity_field/&gt;
+&lt;accessible_entity_filter table="sn_customerservice_team_member"/&gt;
+&lt;active&gt;true&lt;/active&gt;
+&lt;applies_to_relationship&gt;sn_tp_crm_extn_territory_membership_responsibility&lt;/applies_to_relationship&gt;
+&lt;association_type&gt;ADVANCED&lt;/association_type&gt;
+&lt;description/&gt;
+&lt;m2m_accessible_entity_field/&gt;
+&lt;m2m_relationship_field/&gt;
+&lt;m2m_table/&gt;
+&lt;relationship_field&gt;territory_membership.territory.number&lt;/relationship_field&gt;
+&lt;relationship_field_values&gt;&lt;![CDATA[(function getValidFieldAssociations(accessibleTableGR) {
+
+    return new sn_sales_territory.TerritoryUtil().getTerritoryPath(accessibleTableGR.account.primary_sales_territory);
+
+})(accessibleTableGR);]]&gt;&lt;/relationship_field_values&gt;
+&lt;relationship_filter table="sn_tp_crm_extn_territory_membership_responsibility"&gt;territory_membership.userDYNAMIC90d1921e5f510100a9ad2572f2b477fe^territory_membership.active=true^territory_membership.from&amp;lt;=javascript:gs.endOfCurrentMinute()^territory_membership.to&amp;gt;=javascript:gs.beginningOfCurrentMinute()^EQ&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;
+&lt;/relationship_filter&gt;
+&lt;responsibility display_value="Solution Sales Executive"&gt;f17332de43a7a610583ecd60afb8f234&lt;/responsibility&gt;
+&lt;restrict_access_to/&gt;
+&lt;roles&gt;sn_sales_common.sales_restricted_agent&lt;/roles&gt;
+&lt;sys_class_name&gt;sn_customerservice_responsibility_access_config&lt;/sys_class_name&gt;
+&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+&lt;sys_created_on&gt;2026-09-29 05:19:20&lt;/sys_created_on&gt;
+&lt;sys_id&gt;f33ab74743f36ad0583ecd60afb8f2ef&lt;/sys_id&gt;
+&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+&lt;sys_name/&gt;
+&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;
+&lt;sys_policy/&gt;
+&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;
+&lt;sys_update_name&gt;sn_customerservice_responsibility_access_config_f33ab74743f36ad0583ecd60afb8f2ef&lt;/sys_update_name&gt;
+&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+&lt;sys_updated_on&gt;2026-09-29 05:19:20&lt;/sys_updated_on&gt;
+&lt;/sn_customerservice_responsibility_access_config&gt;&lt;/record_update&gt;</payload>
+<payload_hash>-25814490</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>3e1f1f0993055b50cdfefc212103d67e</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b1a888890000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name/>
+<type>Responsibility Access Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>82323e8b38181310467365a3d9c5973c</update_guid>
+<update_guid_history>82323e8b38181310467365a3d9c5973c:-25814490,5cd1f28bfc181310732d8b6229d399b1:1464858706,d4d1f28bf418131027ece6d5598b96a3:1654723856</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_related_party_configuration_88b29b43935c1310cdfefc212103d69d</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_customerservice_related_party_configuration"><sn_customerservice_related_party_configuration action="INSERT_OR_UPDATE"><applies_to>sn_opty_mgmt_core_opportunity</applies_to><default_order/><default_responsibility display_value="Sales Engineer">7770b20b93181310cdfefc212103d629</default_responsibility><description/><entity_type>sys_user</entity_type><name>Sales Engineer</name><reference_condition/><sys_class_name>sn_customerservice_related_party_configuration</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 18:41:25</sys_created_on><sys_domain>global</sys_domain><sys_id>88b29b43935c1310cdfefc212103d69d</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Sales Engineer</sys_name><sys_package display_value="Sales Common" source="sn_sales_common">542ef8579385795032e8b8284dba1023</sys_package><sys_policy/><sys_scope display_value="Sales Common">542ef8579385795032e8b8284dba1023</sys_scope><sys_update_name>sn_customerservice_related_party_configuration_88b29b43935c1310cdfefc212103d69d</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 18:41:25</sys_updated_on></sn_customerservice_related_party_configuration><sys_translated_text action="delete_multiple" query="documentkey=88b29b43935c1310cdfefc212103d69d"/></record_update>]]></payload>
+<payload_hash>1954017152</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>721f1f0993055b50cdfefc212103d67f</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b22a66e50000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name>Sales Engineer</target_name>
+<type>Related Party Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>8cb29b435b5c1310ee36913d28fa949f</update_guid>
+<update_guid_history>8cb29b435b5c1310ee36913d28fa949f:1954017152</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sn_customerservice_related_party_configuration_d0e508d793945310cdfefc212103d6e2</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_customerservice_related_party_configuration"><sn_customerservice_related_party_configuration action="INSERT_OR_UPDATE"><applies_to>sn_tp_territory</applies_to><default_order/><default_responsibility display_value="Sales Engineer">7770b20b93181310cdfefc212103d629</default_responsibility><description/><entity_type>sys_user</entity_type><name>Sales Engineer</name><reference_condition/><sys_class_name>sn_customerservice_related_party_configuration</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 22:25:05</sys_created_on><sys_domain>global</sys_domain><sys_id>d0e508d793945310cdfefc212103d6e2</sys_id><sys_mod_count>1</sys_mod_count><sys_name>Sales Engineer</sys_name><sys_package display_value="Sales Common" source="sn_sales_common">542ef8579385795032e8b8284dba1023</sys_package><sys_policy/><sys_scope display_value="Sales Common">542ef8579385795032e8b8284dba1023</sys_scope><sys_update_name>sn_customerservice_related_party_configuration_d0e508d793945310cdfefc212103d6e2</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 22:25:21</sys_updated_on></sn_customerservice_related_party_configuration><sys_translated_text action="delete_multiple" query="documentkey=d0e508d793945310cdfefc212103d6e2"/></record_update>]]></payload>
+<payload_hash>-369025793</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>321f1f0993055b50cdfefc212103d680</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1b2f76ba30000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name>Sales Engineer</target_name>
+<type>Related Party Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>18f5c8d711945310cfb7afc6ef20b55e</update_guid>
+<update_guid_history>18f5c8d711945310cfb7afc6ef20b55e:-369025793,9ce508d72c9453104a4fe3a1ac7290e6:-1191961074</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Common">542ef8579385795032e8b8284dba1023</application>
+<category>customer</category>
+<comments/>
+<name>sys_script_include_b9aab20fcd85f110f8776836f24a1951</name>
+<payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update table="sys_script_include"&gt;&lt;sys_script_include action="INSERT_OR_UPDATE"&gt;&lt;access&gt;package_private&lt;/access&gt;&lt;active&gt;true&lt;/active&gt;&lt;api_name&gt;sn_sales_common.ReferenceQualifierUtilImpl&lt;/api_name&gt;&lt;caller_access/&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;description/&gt;&lt;mobile_callable&gt;false&lt;/mobile_callable&gt;&lt;name&gt;ReferenceQualifierUtilImpl&lt;/name&gt;&lt;sandbox_callable&gt;false&lt;/sandbox_callable&gt;&lt;script&gt;&lt;![CDATA[var ReferenceQualifierUtilImpl = Class.create();
+ReferenceQualifierUtilImpl.prototype = {
+    initialize: function() {},
+    getReferenceQualifierForOffering: function(glideRecord) {
+        var eligibleProductOfferings = this._getEligibleProductOfferingsEncodedQuery(glideRecord);
+        var baseQuery = new sn_prd_pm.ProductOfferingAPI().getReferenceQualifierForOffering(glideRecord, eligibleProductOfferings);
+        var orderContext = this._getOrderContextFromGlideRecord(glideRecord);
+        var asOfDate = orderContext.asOfDate;
+        var channelSysId = orderContext.channelSysId;
+        if (channelSysId) {
+            // Channel gate subsumes date-window filtering for both today/past (active_channels)
+            // and future dates (override table rows). Mirrors the Catalog tab behaviour.
+            var channelGate = new sn_prd_pm.ChannelAvailabilityUtil().getChannelGateEncodedQueryAsOf(channelSysId, asOfDate);
+            if (channelGate) {
+                baseQuery += '^' + channelGate;
+            }
+        } else if (asOfDate &amp;&amp; asOfDate.length &gt; 0) {
+            baseQuery += '^start_dateISEMPTY^ORstart_date&lt;=' + asOfDate + '^end_dateISEMPTY^ORend_date&gt;=' + asOfDate;
+        }
+        return baseQuery;
+    },
+
+    // Fetches the linked ORM order once and returns both the as-of date (YYYY-MM-DD) and the
+    // distribution channel sys_id. Returns {asOfDate: '', channelSysId: ''} for non-ORM line
+    // items, when the plugin is inactive, or when the order cannot be read.
+    _getOrderContextFromGlideRecord: function(glideRecord) {
+        var empty = { asOfDate: '', channelSysId: '' };
+        if (!GlidePluginManager.isActive('com.sn_ind_tmt_orm') ||
+                glideRecord.getTableName() != sn_ind_tmt_orm.Constants.TABLE_CUSTOMER_ORDER_LINE_ITEM) {
+            return empty;
+        }
+        var orderSysId = glideRecord.getValue('order');
+        if (gs.nil(orderSysId)) {
+            return empty;
+        }
+        var orderGr = new GlideRecordSecure('sn_ind_tmt_orm_order');
+        if (!orderGr.get(orderSysId)) {
+            return empty;
+        }
+        var rawDate = orderGr.getValue('order_date') || '';
+        var asOfDate = rawDate.indexOf(' ') &gt; -1 ? rawDate.split(' ')[0] : rawDate;
+        var channelVal = orderGr.getValue('channel') || '';
+        var channelSysId = channelVal ? new sn_prd_pm.ChannelAvailabilityUtil().resolveChannelSysId(channelVal) : '';
+        return { asOfDate: asOfDate, channelSysId: channelSysId };
+    },
+
+    _getEligibleProductOfferingsEncodedQuery: function(glideRecord) {
+        var entityId = headerSysId = null;
+
+        if (GlidePluginManager.isActive('sn_opty_mgmt_core') &amp;&amp; glideRecord.getTableName() == sn_opty_mgmt_core.OpportunityConstants.OPTY_LINE) {
+            entityId = sn_opty_mgmt_core.OpportunityConstants.ENTITY_ID;
+            headerSysId = glideRecord.opportunity.sys_id;
+        } else if (GlidePluginManager.isActive('com.sn_l2c_quote_mgmt_data_model') &amp;&amp; glideRecord.getTableName() == sn_quote_mgmt_core.QuoteConstants.QUOTE_LINE_ITEM) {
+            entityId = sn_quote_mgmt_core.QuoteConstants.ENTITY_ID;
+            headerSysId = glideRecord.quote.sys_id;
+        } else if (GlidePluginManager.isActive('com.sn_ind_tmt_orm') &amp;&amp; glideRecord.getTableName() == sn_ind_tmt_orm.Constants.TABLE_CUSTOMER_ORDER_LINE_ITEM) {
+            entityId = sn_ind_tmt_orm.Constants.ENTITY_ID;
+            headerSysId = glideRecord.order.sys_id;
+        } else if (GlidePluginManager.isActive('sn_lead_mgmt_core') &amp;&amp; glideRecord.getTableName() == sn_lead_mgmt_core.LeadConstants.LEAD_LINE) {
+            entityId = sn_lead_mgmt_core.LeadConstants.ENTITY_ID;
+            headerSysId = glideRecord.getValue('lead');
+        }
+        return new sn_prd_pm.ProductEligibilityAPI().getEligibleProductOfferingsEncodedQuery(entityId, headerSysId, true);
+    },
+
+    getReferenceQualifierForModel: function(glideRecord) {
+        return new sn_prd_pm.ProductModelAPI().getReferenceQualifierForModel(glideRecord);
+    },
+
+    getReferenceQualifierForSpecification: function(productOffering) {
+        return new sn_prd_pm.SpecificationAPI().getReferenceQualifierForSpecification(productOffering);
+    },
+
+    getReferenceQualifierForUOM: function(glideRecord) {
+        var productOffering = glideRecord.product_offering;
+        if (gs.nil(productOffering))
+            return "sys_id=";
+        if (!gs.nil(glideRecord.parent_line_item) &amp;&amp; glideRecord.parent_line_item.product_offering != productOffering) {
+            return new sn_prd_pm.ProductOfferingAPI().getReferenceQualifierForChildLineUOM(glideRecord.parent_line_item.product_offering, productOffering);
+        } else {
+            return new sn_prd_pm.ProductOfferingAPI().getReferenceQualifierForUOM(productOffering);
+        }
+    },
+    getReferenceQualifierForAccount: function(parentAccount) {
+        var gr = new GlideRecordSecure('customer_account');
+        var querySysIds = [];
+        if (!gs.nil(parentAccount)) {
+            querySysIds = [parentAccount];
+            var parentIds = [parentAccount];
+            while (parentIds.length &gt; 0) {
+                var newParentIds = [];
+                for (var i = 0; i &lt; parentIds.length; i++) {
+                    var childGr = new GlideRecord('customer_account');
+                    childGr.addQuery('account_parent', parentIds[i]);
+                    childGr.query();
+                    while (childGr.next()) {
+                        var sys_id = childGr.getValue('sys_id');
+                        querySysIds.push(sys_id);
+                        newParentIds.push(sys_id);
+                    }
+                }
+                //Copy newParentIds into parentIds
+                parentIds = JSON.parse(JSON.stringify(newParentIds));
+            }
+        }
+        gr.addQuery('sys_id', 'IN', querySysIds);
+        return gr.getEncodedQuery();
+    },
+    //Get location for account or consumer
+    getLocationListForAccount: function(glideRecord) {
+        var querySysIds = [];
+        if (!gs.nil(glideRecord) &amp;&amp; !gs.nil(glideRecord.account)) {
+            querySysIds = this.getLocationsForAccount(glideRecord.account);
+        } else if (!gs.nil(glideRecord) &amp;&amp; !gs.nil(glideRecord.consumer)) {
+            querySysIds = this.getLocationsForConsumer(glideRecord.consumer);
+        } else {
+            querySysIds = this._getListForTable('cmn_location', '', '');
+        }
+        var gr = new GlideRecordSecure('cmn_location');
+        gr.addQuery('sys_id', 'IN', querySysIds);
+        return gr.getEncodedQuery();
+    },
+    getLocationsForAccount: function(account) {
+        var shareAddress = gs.getProperty('enable_account_address_sharing');
+        if (shareAddress == 'true') {
+            var gr = new GlideRecordSecure('account_address_relationship');
+            var querySysIds = [];
+            gr.addQuery('account', account);
+            gr.query();
+            while (gr.next()) {
+                var locSysID = gr.getValue('location');
+                querySysIds.push(locSysID);
+            }
+            return querySysIds;
+        } else {
+            return this._getListForTable('cmn_location', 'company', account);
+        }
+    },
+    getLocationsForConsumer: function(consumer) {
+        return this._getListForTable('cmn_location', 'consumer', consumer);
+    },
+    getContractsForAccount: function(account) {
+        return this._getListForTable('ast_contract', 'account', account);
+    },
+    getContractsForConsumer: function(consumer) {
+        return this._getListForTable('ast_contract', 'consumer', consumer);
+    },
+    //Get contract for account or consumer
+    getContractListForAccount: function(glideRecord) {
+        var querySysIds = [];
+        if (!gs.nil(glideRecord) &amp;&amp; !gs.nil(glideRecord.account)) {
+            querySysIds = this.getContractsForAccount(orderRecord.account);
+        } else if (!gs.nil(glideRecord) &amp;&amp; !gs.nil(glideRecord.consumer)) {
+            querySysIds = this.getContractsForConsumer(glideRecord.consumer);
+        } else {
+            querySysIds = this._getListForTable('ast_contract', '', '');
+        }
+        var gr = new GlideRecordSecure('ast_contract');
+        gr.addQuery('sys_id', 'IN', querySysIds);
+        return gr.getEncodedQuery();
+    },
+    //Get list from chosen table where account or consumer matches on the record
+    _getListForTable: function(tableName, type, queryParam) {
+        var gr = new GlideRecordSecure(tableName);
+        var querySysIds = [];
+        if (queryParam) {
+            gr.addQuery(type, queryParam);
+        } else {
+            gr.addQuery('sys_id', 'IN', []);
+        }
+        gr.query();
+        while (gr.next()) {
+            querySysIds.push(gr.getValue('sys_id'));
+        }
+        return querySysIds;
+    },
+
+    getRefrenceQualifierForPriceList: function(date, currency, account, salesAgreement, buyerOrg) {
+        var priceListQuery = new sn_csm_pricing.PricingAPI().getPriceListBasedOnReferenceQualifier(date, currency, account, salesAgreement, buyerOrg);
+        return priceListQuery;
+    },
+
+    getCharacteristicsForProductOffering: function(line) {
+        var uniqueQuerySysIds = [];
+        if (!gs.nil(line) &amp;&amp; !gs.nil(line.product_offering)) {
+            var productOfferingId = line.product_offering;
+            var offerCharacteristics = new sn_prd_pm.ProductOfferingAPI().getProductOfferingCharacteristics(productOfferingId);
+            var querySysIds = [];
+            for (i = 0; i &lt; offerCharacteristics.length; i++) {
+                querySysIds.push(offerCharacteristics[i].charSysID);
+            }
+            var ar = new global.ArrayUtil();
+            uniqueQuerySysIds = ar.unique(querySysIds);
+        }
+        return uniqueQuerySysIds;
+    },
+
+    getCharOptionsForCharInOffering: function(charId, line) {
+        var uniqueQuerySysIds = [];
+        var offeringId = line.product_offering;
+        if (!gs.nil(line) &amp;&amp; !gs.nil(charId) &amp;&amp; !gs.nil(offeringId)) {
+
+            var offerCharacteristics = new sn_prd_pm.ProductOfferingAPI().getProductOfferingCharacteristics(offeringId);
+            var querySysIds = [];
+            for (i = 0; i &lt; offerCharacteristics.length; i++) {
+                if (charId == offerCharacteristics[i].charSysID)
+                    querySysIds.push(offerCharacteristics[i].charOptionSysID);
+            }
+            var ar = new global.ArrayUtil();
+            uniqueQuerySysIds = ar.unique(querySysIds);
+        }
+        return uniqueQuerySysIds;
+    },
+
+    getRefrenceQualifierForSoldProduct: function(account, consumer) {
+        var grSoldProduct = new GlideRecordSecure("sn_install_base_sold_product");
+        var strQuery;
+        if (account) {
+            strQuery = 'account=' + account;
+        }
+        if (consumer) {
+            strQuery = 'consumer=' + consumer;
+        }
+        grSoldProduct.addEncodedQuery(strQuery);
+        return grSoldProduct.getEncodedQuery();
+    },
+
+    getRefrenceQualifierForInstallBaseItem: function(account, consumer) {
+        var grInstallBase = new GlideRecordSecure("sn_install_base_item");
+        var strQuery;
+        if (account) {
+            strQuery = 'account=' + account;
+        }
+        if (consumer) {
+            strQuery = 'consumer=' + consumer;
+        }
+        grInstallBase.addEncodedQuery(strQuery);
+        return grInstallBase.getEncodedQuery();
+    },
+
+    getRefrenceQualifierForCoveredOrderLineItem: function(order, orderLine) {
+        var grOrderLineItem = new GlideRecordSecure("sn_ind_tmt_orm_order_line_item");
+        var strQuery = 'order=' + order;
+        strQuery = strQuery + '^order.state!=canceled';
+        strQuery = strQuery + '^number!=' + orderLine;
+        grOrderLineItem.addEncodedQuery(strQuery);
+        return grOrderLineItem.getEncodedQuery();
+    },
+
+    getRefQualForRenewalAdjustmentType: function() {
+        var adjustmentTypes = [
+            'a94c83d653dd91105c0eddeeff7b12d2', // MARKUP_PER
+            'a96c83d653dd91105c0eddeeff7b12d8' // MARKDOWN_PER
+        ];
+        return 'sys_idIN' + adjustmentTypes.join(',');
+    },
+
+    getTypeRefQualForRelatedParty: function(current) {
+        if (!GlidePluginManager.isActive('com.sn_customerservice')) {
+            return '';
+        }
+        var rpGr = new GlideRecord('sn_customerservice_related_party_configuration');
+        if (GlidePluginManager.isActive('com.snc.business_location')) {
+            rpGr.addQuery("entity_type", global.CSMBaseConstants.SERVICE_ORGANIZATION_TABLE);
+        }
+        var tableName = current.getTableName();
+        var appliesToMap = {
+            "sn_ind_tmt_orm_order_related_party": "sn_ind_tmt_orm_order",
+            "sn_quote_mgmt_core_quote_related_party": "sn_quote_mgmt_core_quote",
+            "sn_bus_org_opptym_related_business_organization": "sn_opty_mgmt_core_opportunity"
+        };
+        var applies_to = appliesToMap[tableName];
+        if (!gs.nil(applies_to)) {
+            rpGr.addQuery("applies_to", applies_to);
+        }
+        return rpGr.getEncodedQuery();
+    },
+
+    getRespRefQualForRelatedParty: function(current) {
+        if (!GlidePluginManager.isActive('com.sn_customerservice')) {
+            return '';
+        }
+        var respDefGr = new GlideRecord('sn_customerservice_responsibility_def');
+        if (GlidePluginManager.isActive('com.snc.business_location')) {
+            respDefGr.addQuery("type", global.CSMBaseConstants.SERVICE_ORGANIZATION_TABLE);
+        }
+        return respDefGr.getEncodedQuery();
+    },
+
+    getHeaderEntityRefQualForRelatedParty: function(current) {
+        if (gs.hasRole("sn_quote_mgmt_core.quote_writer") || gs.hasRole("sn_ind_tmt_orm.order_creator") || gs.hasRole("sn_opty_mgmt_core.opportunity_writer")) {
+            return "";
+        }
+        if (GlidePluginManager.isActive('com.snc.business_location')) {
+            return new sn_bus_loc.BLSellerUtil().getRelatedPartyEntityRefQual(current);
+        }
+    },
+
+    type: 'ReferenceQualifierUtilImpl'
+};]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script_include&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-09-29 05:10:07&lt;/sys_created_on&gt;&lt;sys_id&gt;b9aab20fcd85f110f8776836f24a1951&lt;/sys_id&gt;&lt;sys_mod_count&gt;1&lt;/sys_mod_count&gt;&lt;sys_name&gt;ReferenceQualifierUtilImpl&lt;/sys_name&gt;&lt;sys_package display_value="Sales Common" source="sn_sales_common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_package&gt;&lt;sys_policy&gt;read&lt;/sys_policy&gt;&lt;sys_scope display_value="Sales Common"&gt;542ef8579385795032e8b8284dba1023&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_include_b9aab20fcd85f110f8776836f24a1951&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;alekhya.oruganti@snc&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-11-11 01:24:13&lt;/sys_updated_on&gt;&lt;/sys_script_include&gt;&lt;/record_update&gt;</payload>
+<payload_hash>-1516670989</payload_hash>
+<remote_update_set display_value="Territory Team">be1fdb0993055b50cdfefc212103d6fd</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-12-07 21:14:56</sys_created_on>
+<sys_id>fe1f1f0993055b50cdfefc212103d680</sys_id>
+<sys_mod_count>0</sys_mod_count>
+<sys_recorded_at>1a1c834a01d0000001</sys_recorded_at>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-12-07 21:14:56</sys_updated_on>
+<table/>
+<target_name>ReferenceQualifierUtilImpl</target_name>
+<type>Script Include</type>
+<update_domain>global</update_domain>
+<update_guid>e73515e46964d710f818ca76abca9845</update_guid>
+<update_guid_history>e73515e46964d710f818ca76abca9845:-1516670989,e33515e43564d7102f20f604a0ea593f:-1500856067</update_guid_history>
+<update_set display_value=""/>
+<view/>
+</sys_update_xml>
+</unload>

@@ -222,3 +222,35 @@ Also still to confirm:
 - `sn_ai_som_adv` (SOM - Advanced) is on opmsalescrm1 but **not on opmsalescrmstage** (checked 2026-10-14); the other 45
   scopes match on both. Stage's service account is also ACL-blocked from `sys_store_app` (verify falls back to `sys_scope`).
 - Real per-plugin install order/dependencies (manifest order is the doc's order with Order Management first).
+
+## Restricted access for Sales personas to Territories (UPDATE-033) follow-ups on opmsalescrmstage — OPEN (logged 2026-11-16, updated 2026-11-17)
+
+See `docs/territory-team/README.md`.
+- **OPEN, to be addressed next: AEs aren't territory-scoped (2026-11-17, re-confirmed 2026-12-07).** All 17 SCRM-Account Exec Team members can read and write every quote, opportunity and account worldwide. The group grants `sn_sales_common.sales_agent` (→ quote_writer, opportunity_writer, lead_agent, customer_data_viewer), `sn_qut_sum_skill.quote_ai` (→ quote_admin, opportunity_writer), `sn_ind_tmt_orm.order_agent` (→ quote_writer, sn_customerservice_agent) and `sn_l2c_cockpit.sales_process_manager` (→ quote/opportunity viewer). Fully restricting them means removing all four and re-adding only the sub-roles without broad access. Do not re-add `sales_agreement_writer` or `buying_group_writer`, which also reach quote/opportunity viewer. AEs would then lose the Now Assist quote summary, order creation, the L2C cockpit, sales agreements and buying groups. Option list and sub-role map: README §7.
+- **Inactive opportunity-team rows still grant access.** The OOB Solution Sales Executive opportunity-team RACs filter only `member = me`, not `active`. Max Blaze has R/W on OPTY0001082 (Mexico), OPTY0001089 (New York) and OPTY0001095 (AMS) through `active=false` team rows. Delete those rows, or accept the access as intended.
+- **Forecast risk now also applies to real personas.** The new secondary memberships (Max → AMS-West, Priya → AMS, Asher Sky_Boxeo → California) carry member roles, which UPDATE-015's forecast model reads. Check the next 07:00 PT forecast run for new rollup owners.
+- **Delete 6 inactive account-team rows** created for the test users by the sales-owner sync
+  (`sn_customerservice_team_member` `2a0ebf1293acd790e84732e548373c6e`, `2e0ebf1293acd790e84732e548373c63`,
+  `6a0ebf1293acd790e84732e548373c75`, `760ebf1293acd790e84732e548373caa`, `e60ebf1293acd790e84732e548373c7c`,
+  `f20ebf1293acd790e84732e548373cb2`). They were deactivated because the MCP delete confirmation couldn't be answered.
+- **Forecast pollution risk.** UPDATE-015's forecast model takes rollup owners from territory member roles, so the
+  3 test memberships may add the test users to California / AMS-West / New York forecasts. Deactivate them when
+  not demoing, or remove them.
+- **Test users can't sign in over REST (401).** Passwords were reset once with alphanumeric values; the cause wasn't
+  found. Each user has failed_attempts = 2; stopped to stay clear of the lockout at 6. Needed only for a REST or
+  Playwright test; impersonation works.
+- **UI walkthrough of doc step 7 not done.** The matrix was proven through the ACL engine (GlideRecordSecure under
+  impersonation), not by clicking through the workspace.
+- **Not seeded.** To ship this demo on a fresh instance, add the test users (or chosen demo users), the
+  `sales_restricted_agent` grant, **secondary** memberships and member roles as seed fixtures. A West quote
+  also needs a `source_opportunity`; Boxeo's drafts have none.
+- **UPDATE-005 gotcha, applies everywhere.** Any new **primary** territory membership rewrites `sales_owner` on every
+  account in that territory and adds AE account-team rows. Demo/test memberships must be `secondary`. Consider
+  guarding the BR (e.g. skip non-AE member roles) instead of relying on the convention.
+- **Opportunity related-party config has no RACs.** "Solution Consultant" on Opportunity exists (the doc asks for it)
+  but grants nothing until Opportunity-team-member RACs are added for Sales Solution Consultant.
+- **Clean-up on stage:** empty update sets "ZZ-UNUSED created in error…" (`466d73de…`, state Ignore) and the
+  auto-created Google Drive Spoke "Default" (`0031482a…`) can be deleted.
+- ~~Confirm with krupacrm owner what the original "Territory Team" set held.~~ **Resolved 2026-12-07:** the full
+  export arrived. Its territory-access content is the Sales Engineer responsibility, 2 related-party configs, and
+  re-saves of OOB records. The rest is unrelated. No Quote RAC. See `docs/territory-team/README.md` §1a.
