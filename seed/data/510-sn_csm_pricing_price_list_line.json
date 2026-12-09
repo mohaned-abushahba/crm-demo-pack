@@ -6778,6 +6778,24 @@
       "ceiling_price": "0",
       "floor_price": "0",
       "start_date": "2026-01-01 00:00:00"
+    },
+    {
+      "end_date": "",
+      "code": "PLLSTANDAR-AA4B792F1AF4C3CE9AA0353A1EEA7166",
+      "parent_product_offering": "",
+      "product_offering": "d50bdf1a2fec93509154938e8ea4e38b",
+      "external_id": "",
+      "list_price": "0",
+      "derived_price": "false",
+      "top_product_offering": "",
+      "sys_id": "a53fdb9e2fec93509154938e8ea4e353",
+      "price_list": "94ed8a972bb243104deaf02ac891bf4f",
+      "uom": "cb2795d553020110286eddeeff7b12ff",
+      "parent_price_list_line": "",
+      "name": "",
+      "ceiling_price": "0",
+      "floor_price": "0",
+      "start_date": "2026-01-01 00:00:00"
     }
   ]
 }

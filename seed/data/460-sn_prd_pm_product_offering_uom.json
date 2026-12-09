@@ -1403,6 +1403,15 @@
       "sys_id": "99d2b4373b3b83d0916b37f726e45ab7",
       "unit_of_measure": "cb2795d553020110286eddeeff7b12ff",
       "external_source": ""
+    },
+    {
+      "is_active": "true",
+      "product_offering": "d50bdf1a2fec93509154938e8ea4e38b",
+      "external_id": "",
+      "is_default": "true",
+      "sys_id": "0fde939e2fec93509154938e8ea4e3c1",
+      "unit_of_measure": "cb2795d553020110286eddeeff7b12ff",
+      "external_source": ""
     }
   ]
 }

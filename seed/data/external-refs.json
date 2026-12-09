@@ -1390,5 +1390,15 @@
     "used_by": [
       "sys_user_has_role.role"
     ]
+  },
+  {
+    "table": "sys_user_role",
+    "sys_id": "b06dff024f6131106a0490df20ce0bdf",
+    "label": "sn_quote_mgmt_core.quote_writer",
+    "exists_on_source": true,
+    "created_in_scope": false,
+    "used_by": [
+      "sys_group_has_role.role"
+    ]
   }
 ]

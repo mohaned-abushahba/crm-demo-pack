@@ -1,0 +1,493 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<unload unload_date="2026-12-08 12:00:00">
+<sys_remote_update_set action="INSERT_OR_UPDATE">
+<application display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</application>
+<application_name>Sales Agreement Data Model</application_name>
+<application_scope>sn_sales_agmt_core</application_scope>
+<description>Engineer to Order: Estimated Cost and Targeted Margin on quote lines; DemoListPriceImplementation on sn_csm_pricing.ListPriceExtensionPoint (order 50) prices the Custom Engineered Power Generator SKU (d50bdf1a…) as estimated cost x (1 + margin/100); BR re-prices the line when the margin changes; both fields mapped into the pricing context (Transaction Line); list_edit ACL on Estimated Cost; fields on the quote line workspace form. Source: krupacrm (captured 2026-12-08).</description>
+<name>UPDATE-037-engineer-to-order-custom-sku-pricing [Sales Agreement Data Model]</name>
+<origin_sys_id>3b7e0d5f2c6a4e1f9a0b8c7d6e5f4a31</origin_sys_id>
+<remote_sys_id>3b7e0d5f2c6a4e1f9a0b8c7d6e5f4a31</remote_sys_id>
+<state>loaded</state>
+<sys_id>3b7e0d5f2c6a4e1f9a0b8c7d6e5f4a31</sys_id>
+</sys_remote_update_set>
+<sys_remote_update_set action="INSERT_OR_UPDATE">
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<application_name>Quote Management Data Model</application_name>
+<application_scope>sn_quote_mgmt_core</application_scope>
+<description>Engineer to Order: Estimated Cost and Targeted Margin on quote lines; DemoListPriceImplementation on sn_csm_pricing.ListPriceExtensionPoint (order 50) prices the Custom Engineered Power Generator SKU (d50bdf1a…) as estimated cost x (1 + margin/100); BR re-prices the line when the margin changes; both fields mapped into the pricing context (Transaction Line); list_edit ACL on Estimated Cost; fields on the quote line workspace form. Source: krupacrm (captured 2026-12-08).</description>
+<name>UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]</name>
+<origin_sys_id>4c8f1e602d7b4f20ab1c9d8e7f6a5b42</origin_sys_id>
+<remote_sys_id>4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_sys_id>
+<state>loaded</state>
+<sys_id>4c8f1e602d7b4f20ab1c9d8e7f6a5b42</sys_id>
+</sys_remote_update_set>
+<sys_remote_update_set action="INSERT_OR_UPDATE">
+<application display_value="Quote Management Application">c2194b8ab72171101aaebe508e11a927</application>
+<application_name>Quote Management Application</application_name>
+<application_scope>sn_quote_mgmt</application_scope>
+<description>Engineer to Order: Estimated Cost and Targeted Margin on quote lines; DemoListPriceImplementation on sn_csm_pricing.ListPriceExtensionPoint (order 50) prices the Custom Engineered Power Generator SKU (d50bdf1a…) as estimated cost x (1 + margin/100); BR re-prices the line when the margin changes; both fields mapped into the pricing context (Transaction Line); list_edit ACL on Estimated Cost; fields on the quote line workspace form. Source: krupacrm (captured 2026-12-08).</description>
+<name>UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Application]</name>
+<origin_sys_id>5d902f713e8c4031bc2dae9f80a76c53</origin_sys_id>
+<remote_sys_id>5d902f713e8c4031bc2dae9f80a76c53</remote_sys_id>
+<state>loaded</state>
+<sys_id>5d902f713e8c4031bc2dae9f80a76c53</sys_id>
+</sys_remote_update_set>
+<sys_remote_update_set action="INSERT_OR_UPDATE">
+<application display_value="Price Management">9853c4b3f5e14910f877e5c71491c2bd</application>
+<application_name>Price Management</application_name>
+<application_scope>sn_csm_pricing</application_scope>
+<description>Engineer to Order: Estimated Cost and Targeted Margin on quote lines; DemoListPriceImplementation on sn_csm_pricing.ListPriceExtensionPoint (order 50) prices the Custom Engineered Power Generator SKU (d50bdf1a…) as estimated cost x (1 + margin/100); BR re-prices the line when the margin changes; both fields mapped into the pricing context (Transaction Line); list_edit ACL on Estimated Cost; fields on the quote line workspace form. Source: krupacrm (captured 2026-12-08).</description>
+<name>UPDATE-037-engineer-to-order-custom-sku-pricing [Price Management]</name>
+<origin_sys_id>6ea13a824f9d4142cd3ebfa091b87d64</origin_sys_id>
+<remote_sys_id>6ea13a824f9d4142cd3ebfa091b87d64</remote_sys_id>
+<state>loaded</state>
+<sys_id>6ea13a824f9d4142cd3ebfa091b87d64</sys_id>
+</sys_remote_update_set>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</application>
+<category>customer</category>
+<comments/>
+<name>sys_dictionary_sn_quote_mgmt_core_quote_line_item_u_estimated_cost</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update><sys_dictionary action="INSERT_OR_UPDATE" element="u_estimated_cost" table="sn_quote_mgmt_core_quote_line_item"><active>true</active><array>false</array><attributes/><audit>false</audit><calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]]]><![CDATA[></calculation><choice/><choice_field/><choice_table/><column_label>Estimated Cost</column_label><comments/><create_roles/><default_value/><defaultsort/><delete_roles/><dependent/><dependent_on_field/><display>false</display><dynamic_creation>false</dynamic_creation><dynamic_creation_script/><dynamic_default_value/><dynamic_ref_qual/><element>u_estimated_cost</element><element_reference>false</element_reference><foreign_database/><formula/><function_definition/><function_field>false</function_field><internal_type display_value="Currency">currency</internal_type><mandatory>false</mandatory><max_length>20</max_length><name>sn_quote_mgmt_core_quote_line_item</name><next_element/><primary>false</primary><read_only>false</read_only><read_only_option/><read_roles/><reference/><reference_cascade_rule/><reference_floats>false</reference_floats><reference_key/><reference_qual/><reference_qual_condition/><reference_type/><spell_check>false</spell_check><staged>false</staged><sys_class_name>sys_dictionary</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-13 22:31:35</sys_created_on><sys_id>276a8c2d93ac5f10cdfefc212103d61d</sys_id><sys_name>Estimated Cost</sys_name><sys_package display_value="Sales Agreement Data Model" source="sn_sales_agmt_core">a274ab8243510210341605ed0bb8f216</sys_package><sys_policy/><sys_scope display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</sys_scope><sys_update_name>sys_dictionary_sn_quote_mgmt_core_quote_line_item_u_estimated_cost</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-13 22:31:56</sys_updated_on><table_reference>false</table_reference><text_index>false</text_index><unique>false</unique><use_dependent_field>false</use_dependent_field><use_dynamic_default>false</use_dynamic_default><use_reference_qualifier>simple</use_reference_qualifier><virtual>false</virtual><virtual_type>script</virtual_type><widget/><write_roles/><xml_view>false</xml_view></sys_dictionary></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Sales Agreement Data Model]">3b7e0d5f2c6a4e1f9a0b8c7d6e5f4a31</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>f77acc2d93ac5f10cdfefc212103d6e3</sys_id>
+<table/>
+<target_name>Quote Line Item.Estimated Cost</target_name>
+<type>Dictionary</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</application>
+<category>customer</category>
+<comments/>
+<name>sys_documentation_sn_quote_mgmt_core_quote_line_item_u_estimated_cost_en</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update><sys_documentation element="u_estimated_cost" label="Estimated Cost" language="en" table="sn_quote_mgmt_core_quote_line_item"><sys_documentation action="INSERT_OR_UPDATE"><element>u_estimated_cost</element><help/><hint/><label>Estimated Cost</label><language>en</language><name>sn_quote_mgmt_core_quote_line_item</name><plural>Estimated Costs</plural><sys_class_name>sys_documentation</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-13 22:31:35</sys_created_on><sys_id>b77acc2d93ac5f10cdfefc212103d64a</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Estimated Cost</sys_name><sys_package display_value="Sales Agreement Data Model" source="sn_sales_agmt_core">a274ab8243510210341605ed0bb8f216</sys_package><sys_policy/><sys_scope display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</sys_scope><sys_update_name>sys_documentation_sn_quote_mgmt_core_quote_line_item_u_estimated_cost_en</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-13 22:31:35</sys_updated_on><url/><url_target/></sys_documentation></sys_documentation></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Sales Agreement Data Model]">3b7e0d5f2c6a4e1f9a0b8c7d6e5f4a31</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>f77acc2d93ac5f10cdfefc212103d6e6</sys_id>
+<table/>
+<target_name>Quote Line Item.Estimated Cost</target_name>
+<type>Field Label</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</application>
+<category>customer</category>
+<comments/>
+<name>sys_dictionary_sn_quote_mgmt_core_quote_line_item_u_targeted_margin</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update><sys_dictionary action="INSERT_OR_UPDATE" element="u_targeted_margin" table="sn_quote_mgmt_core_quote_line_item"><active>true</active><array>false</array><attributes/><audit>false</audit><calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]]]><![CDATA[></calculation><choice/><choice_field/><choice_table/><column_label>Targeted Margin</column_label><comments/><create_roles/><default_value>40</default_value><defaultsort/><delete_roles/><dependent/><dependent_on_field/><display>false</display><dynamic_creation>false</dynamic_creation><dynamic_creation_script/><dynamic_default_value/><dynamic_ref_qual/><element>u_targeted_margin</element><element_reference>false</element_reference><foreign_database/><formula/><function_definition/><function_field>false</function_field><internal_type display_value="Decimal">decimal</internal_type><mandatory>false</mandatory><max_length>20</max_length><name>sn_quote_mgmt_core_quote_line_item</name><next_element/><primary>false</primary><read_only>false</read_only><read_only_option/><read_roles/><reference/><reference_cascade_rule/><reference_floats>false</reference_floats><reference_key/><reference_qual/><reference_qual_condition/><reference_type/><spell_check>false</spell_check><staged>false</staged><sys_class_name>sys_dictionary</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-13 22:32:24</sys_created_on><sys_id>64aa046d93ac5f10cdfefc212103d67b</sys_id><sys_name>Targeted Margin</sys_name><sys_package display_value="Sales Agreement Data Model" source="sn_sales_agmt_core">a274ab8243510210341605ed0bb8f216</sys_package><sys_policy/><sys_scope display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</sys_scope><sys_update_name>sys_dictionary_sn_quote_mgmt_core_quote_line_item_u_targeted_margin</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-13 22:32:24</sys_updated_on><table_reference>false</table_reference><text_index>false</text_index><unique>false</unique><use_dependent_field>false</use_dependent_field><use_dynamic_default>false</use_dynamic_default><use_reference_qualifier>simple</use_reference_qualifier><virtual>false</virtual><virtual_type>script</virtual_type><widget/><write_roles/><xml_view>false</xml_view></sys_dictionary></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Sales Agreement Data Model]">3b7e0d5f2c6a4e1f9a0b8c7d6e5f4a31</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>7baac46d93ac5f10cdfefc212103d6b2</sys_id>
+<table/>
+<target_name>Quote Line Item.Targeted Margin</target_name>
+<type>Dictionary</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</application>
+<category>customer</category>
+<comments/>
+<name>sys_documentation_sn_quote_mgmt_core_quote_line_item_u_targeted_margin_en</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update><sys_documentation element="u_targeted_margin" label="Targeted Margin" language="en" table="sn_quote_mgmt_core_quote_line_item"><sys_documentation action="INSERT_OR_UPDATE"><element>u_targeted_margin</element><help/><hint/><label>Targeted Margin</label><language>en</language><name>sn_quote_mgmt_core_quote_line_item</name><plural>Targeted Margins</plural><sys_class_name>sys_documentation</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-13 22:32:24</sys_created_on><sys_id>7baa006d93ac5f10cdfefc212103d6fe</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Targeted Margin</sys_name><sys_package display_value="Sales Agreement Data Model" source="sn_sales_agmt_core">a274ab8243510210341605ed0bb8f216</sys_package><sys_policy/><sys_scope display_value="Sales Agreement Data Model">a274ab8243510210341605ed0bb8f216</sys_scope><sys_update_name>sys_documentation_sn_quote_mgmt_core_quote_line_item_u_targeted_margin_en</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-13 22:32:24</sys_updated_on><url/><url_target/></sys_documentation></sys_documentation></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Sales Agreement Data Model]">3b7e0d5f2c6a4e1f9a0b8c7d6e5f4a31</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>bfaac46d93ac5f10cdfefc212103d6c1</sys_id>
+<table/>
+<target_name>Quote Line Item.Targeted Margin</target_name>
+<type>Field Label</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sn_csm_ctxrul_mgt_context_variable_41d1246193a09f10cdfefc212103d674</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sn_csm_ctxrul_mgt_context_variable"><sn_csm_ctxrul_mgt_context_variable action="INSERT_OR_UPDATE"><active>true</active><applicable_to>pricing</applicable_to><array>false</array><attributes/><audit>false</audit><calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]]]><![CDATA[></calculation><choice/><choice_field/><choice_table/><code>ESTIMATED -3216D4E43711EDF90FBA0EE52F0298F7</code><column_label>Estimated Cost</column_label><comments/><create_roles/><data_direction>input</data_direction><default_value/><defaultsort/><delete_roles/><dependent/><dependent_context_variable/><dependent_on_field/><display>false</display><dynamic_creation>false</dynamic_creation><dynamic_creation_script/><dynamic_default_value/><dynamic_ref_qual/><element>estimated_cost</element><element_reference>false</element_reference><foreign_database/><formula/><function_definition/><function_field>false</function_field><help/><hint/><internal_type display_value="Currency">currency</internal_type><label>Estimated Cost</label><mandatory>false</mandatory><mapping_type>field_mapping</mapping_type><max_length>20</max_length><model display_value="Transaction Line">cf15c7e5b730f110bcb5f561ae11a9bc</model><model_id>789443e5b730f110bcb5f561ae11a957</model_id><model_table/><name>var__m_sn_csm_ctxrul_mgt_context_variable_789443e5b730f110bcb5f561ae11a957</name><next_element/><order>100</order><parameters/><pricing_api_key_field/><primary>false</primary><read_only>false</read_only><read_only_option/><read_roles/><reference/><reference_cascade_rule/><reference_floats>false</reference_floats><reference_key/><reference_qual/><reference_qual_condition/><reference_type/><script><![CDATA[(function _getValues(...params) {
+      /* Write your code here
+       * Dependent context variable values can be access from params object as follows
+       * params[0].dependentContextVariable1, params[0].dependentContextVariable2 etc.
+       */
+      })(params);]]]]><![CDATA[></script><spell_check>false</spell_check><staged>false</staged><synced_to_cpq>false</synced_to_cpq><sys_class_name>sn_csm_ctxrul_mgt_context_variable</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-14 00:13:56</sys_created_on><sys_id>41d1246193a09f10cdfefc212103d674</sys_id><sys_name>Estimated Cost</sys_name><sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package><sys_policy/><sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope><sys_update_name>sn_csm_ctxrul_mgt_context_variable_41d1246193a09f10cdfefc212103d674</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-14 00:14:22</sys_updated_on><system_defined>false</system_defined><table_reference>false</table_reference><text_index>false</text_index><unique>false</unique><use_dependent_field>false</use_dependent_field><use_dynamic_default>false</use_dynamic_default><use_reference_qualifier>simple</use_reference_qualifier><virtual>false</virtual><virtual_type>script</virtual_type><widget/><write_roles/><xml_view>false</xml_view></sn_csm_ctxrul_mgt_context_variable></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>51d1246193a09f10cdfefc212103d675</sys_id>
+<table/>
+<target_name>Estimated Cost</target_name>
+<type>Context Variable</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sn_csm_ctxrul_mgt_context_variable_ed52246d93609f10cdfefc212103d6f2</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sn_csm_ctxrul_mgt_context_variable"><sn_csm_ctxrul_mgt_context_variable action="INSERT_OR_UPDATE"><active>true</active><applicable_to>pricing</applicable_to><array>false</array><attributes/><audit>false</audit><calculation><![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]]]><![CDATA[></calculation><choice/><choice_field/><choice_table/><code>MARGIN-9D429931391174878E35A730B27E3487</code><column_label>Targeted Margin</column_label><comments/><create_roles/><data_direction>input</data_direction><default_value/><defaultsort/><delete_roles/><dependent/><dependent_context_variable/><dependent_on_field/><display>false</display><dynamic_creation>false</dynamic_creation><dynamic_creation_script/><dynamic_default_value/><dynamic_ref_qual/><element>targeted_margin</element><element_reference>false</element_reference><foreign_database/><formula/><function_definition/><function_field>false</function_field><help/><hint/><internal_type display_value="Decimal">decimal</internal_type><label>Targeted Margin</label><mandatory>false</mandatory><mapping_type>field_mapping</mapping_type><max_length>20</max_length><model display_value="Transaction Line">cf15c7e5b730f110bcb5f561ae11a9bc</model><model_id>789443e5b730f110bcb5f561ae11a957</model_id><model_table/><name>var__m_sn_csm_ctxrul_mgt_context_variable_789443e5b730f110bcb5f561ae11a957</name><next_element/><order>100</order><parameters/><pricing_api_key_field/><primary>false</primary><read_only>false</read_only><read_only_option/><read_roles/><reference/><reference_cascade_rule/><reference_floats>false</reference_floats><reference_key/><reference_qual/><reference_qual_condition/><reference_type/><script><![CDATA[(function _getValues(...params) {
+      /* Write your code here
+       * Dependent context variable values can be access from params object as follows
+       * params[0].dependentContextVariable1, params[0].dependentContextVariable2 etc.
+       */
+      })(params);]]]]><![CDATA[></script><spell_check>false</spell_check><staged>false</staged><synced_to_cpq>false</synced_to_cpq><sys_class_name>sn_csm_ctxrul_mgt_context_variable</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-14 00:16:13</sys_created_on><sys_id>ed52246d93609f10cdfefc212103d6f2</sys_id><sys_name>Targeted Margin</sys_name><sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package><sys_policy/><sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope><sys_update_name>sn_csm_ctxrul_mgt_context_variable_ed52246d93609f10cdfefc212103d6f2</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-14 00:16:42</sys_updated_on><system_defined>false</system_defined><table_reference>false</table_reference><text_index>false</text_index><unique>false</unique><use_dependent_field>false</use_dependent_field><use_dynamic_default>false</use_dynamic_default><use_reference_qualifier>simple</use_reference_qualifier><virtual>false</virtual><virtual_type>script</virtual_type><widget/><write_roles/><xml_view>false</xml_view></sn_csm_ctxrul_mgt_context_variable></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>fd52246d93609f10cdfefc212103d6f3</sys_id>
+<table/>
+<target_name>Targeted Margin</target_name>
+<type>Context Variable</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sn_l2c_core_entity_attribute_8812ac6193a09f10cdfefc212103d687</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sn_l2c_core_entity_attribute"><sn_l2c_core_entity_attribute action="INSERT_OR_UPDATE"><advanced>false</advanced><entity display_value="Quote">b118cbfd77ceb110ce3ea465ae5a99c5</entity><field>u_estimated_cost</field><key display_value="Estimated Cost">41d1246193a09f10cdfefc212103d674</key><script><![CDATA[(function getAttributeValue(current, attributeContext) {
+
+ // Add your code here to return a value from current record.
+
+ })(current, attributeContext);]]]]><![CDATA[></script><sys_class_name>sn_l2c_core_entity_attribute</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-14 00:15:21</sys_created_on><sys_id>8812ac6193a09f10cdfefc212103d687</sys_id><sys_mod_count>0</sys_mod_count><sys_name>u_estimated_cost</sys_name><sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package><sys_policy/><sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope><sys_update_name>sn_l2c_core_entity_attribute_8812ac6193a09f10cdfefc212103d687</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-14 00:15:21</sys_updated_on><table>sn_quote_mgmt_core_quote_line_item</table></sn_l2c_core_entity_attribute></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>ff32e86193a09f10cdfefc212103d6ea</sys_id>
+<table/>
+<target_name>u_estimated_cost</target_name>
+<type>Lead To Cash Entity Attribute</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sn_l2c_core_entity_attribute_aa92eca193a09f10cdfefc212103d63f</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sn_l2c_core_entity_attribute"><sn_l2c_core_entity_attribute action="INSERT_OR_UPDATE"><advanced>false</advanced><entity display_value="Quote">b118cbfd77ceb110ce3ea465ae5a99c5</entity><field>u_targeted_margin</field><key display_value="Targeted Margin">ed52246d93609f10cdfefc212103d6f2</key><script><![CDATA[(function getAttributeValue(current, attributeContext) {
+
+ // Add your code here to return a value from current record.
+
+ })(current, attributeContext);]]]]><![CDATA[></script><sys_class_name>sn_l2c_core_entity_attribute</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-14 00:17:18</sys_created_on><sys_id>aa92eca193a09f10cdfefc212103d63f</sys_id><sys_mod_count>0</sys_mod_count><sys_name>u_targeted_margin</sys_name><sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package><sys_policy/><sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope><sys_update_name>sn_l2c_core_entity_attribute_aa92eca193a09f10cdfefc212103d63f</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-14 00:17:18</sys_updated_on><table>sn_quote_mgmt_core_quote_line_item</table></sn_l2c_core_entity_attribute></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>d4b264a193a09f10cdfefc212103d695</sys_id>
+<table/>
+<target_name>u_targeted_margin</target_name>
+<type>Lead To Cash Entity Attribute</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sys_security_acl_e2bf406a93681750cdfefc212103d628</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update><sys_security_acl action="INSERT_OR_UPDATE">
+<active>true</active>
+<admin_overrides>true</admin_overrides>
+<advanced>false</advanced>
+<applies_to table="sn_quote_mgmt_core_quote_line_item.u_estimated_cost"/>
+<condition table="sn_quote_mgmt_core_quote_line_item.u_estimated_cost"/>
+<controlled_by_refs/>
+<decision_type>allow</decision_type>
+<description>Allow list_edit for u_estimated_cost in sn_quote_mgmt_core_quote_line_item, for users with roles (sn_bus_org_qm.org_quote_creator, sn_quote_mgmt_core.quote_writer, sn_quote_mgmt_core.quote_responsibility_write_granular).</description>
+<local_or_existing>Existing</local_or_existing>
+<name>sn_quote_mgmt_core_quote_line_item.u_estimated_cost</name>
+<operation display_value="list_edit">54f535270a0a0b8c007c67009ab2bdc0</operation>
+<script/>
+<security_attribute display_value=""/>
+<sys_class_name>sys_security_acl</sys_class_name>
+<sys_created_by>alekhya.oruganti@snc</sys_created_by>
+<sys_created_on>2026-11-17 01:29:25</sys_created_on>
+<sys_id>e2bf406a93681750cdfefc212103d628</sys_id>
+<sys_mod_count>3</sys_mod_count>
+<sys_name>sn_quote_mgmt_core_quote_line_item.u_estimated_cost</sys_name>
+<sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package>
+<sys_policy/>
+<sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope>
+<sys_update_name>sys_security_acl_e2bf406a93681750cdfefc212103d628</sys_update_name>
+<sys_updated_by>alekhya.oruganti@snc</sys_updated_by>
+<sys_updated_on>2026-11-17 01:29:46</sys_updated_on>
+<type display_value="record">record</type>
+</sys_security_acl></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>0affc46a93681750cdfefc212103d658</sys_id>
+<table/>
+<target_name>sn_quote_mgmt_core_quote_line_item.u_estimated_cost</target_name>
+<type>Access Control</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sys_security_acl_role_1fffcc2a93681750cdfefc212103d606</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_security_acl_role"><sys_security_acl_role action="INSERT_OR_UPDATE"><sys_class_name>sys_security_acl_role</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-17 01:29:45</sys_created_on><sys_id>1fffcc2a93681750cdfefc212103d606</sys_id><sys_mod_count>0</sys_mod_count><sys_name>sn_quote_mgmt_core_quote_line_item.cumulative_net_cost.sn_bus_org_qm.org_quote_creator</sys_name><sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package><sys_policy/><sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope><sys_security_acl display_value="sn_quote_mgmt_core_quote_line_item.cumulative_net_cost">e2bf406a93681750cdfefc212103d628</sys_security_acl><sys_update_name>sys_security_acl_role_1fffcc2a93681750cdfefc212103d606</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-17 01:29:45</sys_updated_on><sys_user_role display_value="sn_bus_org_qm.org_quote_creator" name="sn_bus_org_qm.org_quote_creator">dad45c0bff1122100fa7ffffffffff2e</sys_user_role></sys_security_acl_role></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>2fffcc2a93681750cdfefc212103d607</sys_id>
+<table/>
+<target_name>sn_bus_org_qm.org_quote_creator</target_name>
+<type>Access Roles</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sys_security_acl_role_94ff846a93681750cdfefc212103d6b1</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_security_acl_role"><sys_security_acl_role action="INSERT_OR_UPDATE"><sys_class_name>sys_security_acl_role</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-17 01:29:18</sys_created_on><sys_id>94ff846a93681750cdfefc212103d6b1</sys_id><sys_mod_count>0</sys_mod_count><sys_name>sn_quote_mgmt_core_quote_line_item.cumulative_net_cost.sn_quote_mgmt_core.quote_writer</sys_name><sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package><sys_policy/><sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope><sys_security_acl display_value="sn_quote_mgmt_core_quote_line_item.cumulative_net_cost">e2bf406a93681750cdfefc212103d628</sys_security_acl><sys_update_name>sys_security_acl_role_94ff846a93681750cdfefc212103d6b1</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-17 01:29:18</sys_updated_on><sys_user_role display_value="sn_quote_mgmt_core.quote_writer" name="sn_quote_mgmt_core.quote_writer">b06dff024f6131106a0490df20ce0bdf</sys_user_role></sys_security_acl_role></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>a4ff846a93681750cdfefc212103d6b2</sys_id>
+<table/>
+<target_name>sn_quote_mgmt_core.quote_writer</target_name>
+<type>Access Roles</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sys_security_acl_role_d800186a93681750cdfefc212103d624</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_security_acl_role"><sys_security_acl_role action="INSERT_OR_UPDATE"><sys_class_name>sys_security_acl_role</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-17 01:29:46</sys_created_on><sys_id>d800186a93681750cdfefc212103d624</sys_id><sys_mod_count>0</sys_mod_count><sys_name>sn_quote_mgmt_core_quote_line_item.cumulative_net_cost.sn_quote_mgmt_core.quote_responsibility_write_granular</sys_name><sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package><sys_policy/><sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope><sys_security_acl display_value="sn_quote_mgmt_core_quote_line_item.cumulative_net_cost">e2bf406a93681750cdfefc212103d628</sys_security_acl><sys_update_name>sys_security_acl_role_d800186a93681750cdfefc212103d624</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-17 01:29:46</sys_updated_on><sys_user_role display_value="sn_quote_mgmt_core.quote_responsibility_write_granular" name="sn_quote_mgmt_core.quote_responsibility_write_granular">632873c453df2210163d78d130e5e6ea</sys_user_role></sys_security_acl_role></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>e800186a93681750cdfefc212103d625</sys_id>
+<table/>
+<target_name>sn_quote_mgmt_core.quote_responsibility_write_granular</target_name>
+<type>Access Roles</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</application>
+<category>customer</category>
+<comments/>
+<name>sys_script_3a269f6e936c5750cdfefc212103d64d</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_script"><sys_script action="INSERT_OR_UPDATE"><abort_action>false</abort_action><access>package_private</access><action_delete>false</action_delete><action_insert>false</action_insert><action_query>false</action_query><action_update>true</action_update><active>true</active><add_message>false</add_message><advanced>true</advanced><change_fields>false</change_fields><client_callable>false</client_callable><collection>sn_quote_mgmt_core_quote_line_item</collection><condition>(current.u_estimated_cost.changes() || current.u_targeted_margin.changes()) &amp;&amp; new sn_quote_mgmt_core.QuotePricingUtil().canInvokePricingOnQuoteLine(current)</condition><description/><execute_function>false</execute_function><filter_condition table="sn_quote_mgmt_core_quote_line_item">product_offering=d50bdf1a2fec93509154938e8ea4e38b^EQ<item display_table="sn_prd_pm_product_offering" display_value="Custom Engineered Power Generator" endquery="false" field="product_offering" goto="false" newquery="false" operator="=" or="false" value="d50bdf1a2fec93509154938e8ea4e38b"/><item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/></filter_condition><is_rest>false</is_rest><message/><name>Pricing call for quote line - custom sku</name><order>99</order><priority>100</priority><rest_method/><rest_method_text/><rest_service/><rest_service_text/><rest_variables/><role_conditions/><script><![CDATA[(function executeRule(current, previous /*null when async*/ ) {
+    // Re-price when the margin changes, or when the cost is entered/changed while a margin is set
+    // (Targeted Margin defaults to 40, so entering the cost is what triggers pricing in the demo).
+    if (current.u_targeted_margin.changes() || (current.u_estimated_cost.changes() && !current.u_targeted_margin.nil()))
+        new QuoteLineAPI().executePricingCallForQuoteLine(current, previous);
+})(current, previous);]]]]><![CDATA[></script><sys_class_name>sys_script</sys_class_name><sys_created_by>alekhya.oruganti@snc</sys_created_by><sys_created_on>2026-11-17 15:55:22</sys_created_on><sys_domain>global</sys_domain><sys_domain_path>/</sys_domain_path><sys_id>3a269f6e936c5750cdfefc212103d64d</sys_id><sys_mod_count>1</sys_mod_count><sys_name>Pricing call for quote line - custom sku</sys_name><sys_overrides/><sys_package display_value="Quote Management Data Model" source="sn_quote_mgmt_core">d5457076b70131101aaebe508e11a907</sys_package><sys_policy/><sys_scope display_value="Quote Management Data Model">d5457076b70131101aaebe508e11a907</sys_scope><sys_update_name>sys_script_3a269f6e936c5750cdfefc212103d64d</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-17 15:59:30</sys_updated_on><template/><when>after</when></sys_script><sys_translated_text action="delete_multiple" query="documentkey=3a269f6e936c5750cdfefc212103d64d"/></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Data Model]">4c8f1e602d7b4f20ab1c9d8e7f6a5b42</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>4b261bae936c5750cdfefc212103d68a</sys_id>
+<table/>
+<target_name>Pricing call for quote line - custom sku</target_name>
+<type>Business Rule</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Quote Management Application">c2194b8ab72171101aaebe508e11a927</application>
+<category>customer</category>
+<comments/>
+<name>sys_ui_section_8d7cecfe983d3110f8776025229c2295</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update><sys_ui_section caption="" section_id="8d7cecfe983d3110f8776025229c2295" sys_domain="global" table="sn_quote_mgmt_core_quote_line_item" version="3" view="workspace"><sys_ui_element action="INSERT_OR_UPDATE"><element>.begin_split</element><position>0</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>6f37442a93281750cdfefc212103d676</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type>.begin_split</type></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>quote</element><position>1</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>2b37442a93281750cdfefc212103d677</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>number</element><position>2</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>e337442a93281750cdfefc212103d678</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>seller_organization</element><position>3</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>af37442a93281750cdfefc212103d678</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>parent_line_item</element><position>4</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>6b37442a93281750cdfefc212103d679</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>price_list</element><position>5</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>2737442a93281750cdfefc212103d67a</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>auto_renew</element><position>6</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>ef37442a93281750cdfefc212103d67a</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>contract_start_date</element><position>7</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>ab37442a93281750cdfefc212103d67b</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>contract_end_date</element><position>8</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>6737442a93281750cdfefc212103d67c</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>term_month</element><position>9</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>2337442a93281750cdfefc212103d67d</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>existing_contract</element><position>10</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>eb37442a93281750cdfefc212103d67d</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>.split</element><position>11</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>a737442a93281750cdfefc212103d67e</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type>.split</type></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>agreement_end_date</element><position>12</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>6337442a93281750cdfefc212103d67f</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>agreement_start_date</element><position>13</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>2f37442a93281750cdfefc212103d67f</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>product_offering</element><position>14</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>af37442a93281750cdfefc212103d68c</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>quantity</element><position>15</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>6b37442a93281750cdfefc212103d68d</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>unit_of_measurement</element><position>16</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>2737442a93281750cdfefc212103d68e</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>line_type</element><position>17</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>ef37442a93281750cdfefc212103d68e</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>sold_product</element><position>18</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>ab37442a93281750cdfefc212103d68f</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>service_location</element><position>19</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>6737442a93281750cdfefc212103d690</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>short_description</element><position>20</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>2337442a93281750cdfefc212103d691</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>sales_agreement_line</element><position>21</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>eb37442a93281750cdfefc212103d691</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>consolidated_quote_line</element><position>22</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>a737442a93281750cdfefc212103d692</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>.end_split</element><position>23</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>6337442a93281750cdfefc212103d693</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type>.end_split</type></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>u_estimated_cost</element><position>24</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>2f37442a93281750cdfefc212103d693</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_element action="INSERT_OR_UPDATE"><element>u_targeted_margin</element><position>25</position><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-17 00:51:18</sys_created_on><sys_id>e737442a93281750cdfefc212103d694</sys_id><sys_mod_count>0</sys_mod_count><sys_ui_formatter/><sys_ui_section caption="NULL" display_value="" name="sn_quote_mgmt_core_quote_line_item" sys_domain="global" view="f6dda6793ba30310916b37f726e45a0f">8d7cecfe983d3110f8776025229c2295</sys_ui_section><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-17 00:51:18</sys_updated_on><sys_user/><type/></sys_ui_element><sys_ui_section action="INSERT_OR_UPDATE"><caption/><header>false</header><name>sn_quote_mgmt_core_quote_line_item</name><roles/><sys_class_name>sys_ui_section</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-09-29 05:30:57</sys_created_on><sys_domain>global</sys_domain><sys_domain_path>/</sys_domain_path><sys_id>8d7cecfe983d3110f8776025229c2295</sys_id><sys_mod_count>0</sys_mod_count><sys_name>sn_quote_mgmt_core_quote_line_item</sys_name><sys_overrides/><sys_package display_value="Quote Management Application" source="sn_quote_mgmt">c2194b8ab72171101aaebe508e11a927</sys_package><sys_policy/><sys_scope display_value="Quote Management Application">c2194b8ab72171101aaebe508e11a927</sys_scope><sys_update_name>sys_ui_section_8d7cecfe983d3110f8776025229c2295</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-09-29 05:30:57</sys_updated_on><sys_user/><title>false</title><view display_value="Workspace" name="workspace">f6dda6793ba30310916b37f726e45a0f</view><view_name/></sys_ui_section></sys_ui_section></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Quote Management Application]">5d902f713e8c4031bc2dae9f80a76c53</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>cc37402a93281750cdfefc212103d614</sys_id>
+<table>sn_quote_mgmt_core_quote_line_item</table>
+<target_name>Quote Line Item</target_name>
+<type>Form Layout</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view>workspace</view>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Price Management">9853c4b3f5e14910f877e5c71491c2bd</application>
+<category>customer</category>
+<comments/>
+<name>sys_script_include_32ec16bacfd8db5011d4b0783c851c0c</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include"><sys_script_include action="INSERT_OR_UPDATE"><access>package_private</access><active>true</active><api_name>sn_csm_pricing.DemoListPriceImplementation</api_name><caller_access/><client_callable>false</client_callable><description>Implements extension point sn_csm_pricing.ListPriceExtensionPoint</description><mobile_callable>false</mobile_callable><name>DemoListPriceImplementation</name><sandbox_callable>false</sandbox_callable><script><![CDATA[// Engineer to Order list price (golden demo, captured from krupacrm 2026-12-08).
+// Custom SKU lines (CUSTOM_SKU_OFFERING_IDS) are priced at Estimated Cost x (1 + Targeted Margin / 100), read from the
+// quote line (u_estimated_cost, u_targeted_margin). Every other line gets the OOB list price.
+// krupacrm's version also carried cost-plus and external-pricing branches; they are not part of this demo and were removed.
+var DemoListPriceImplementation = Class.create();
+DemoListPriceImplementation.prototype = {
+    CUSTOM_SKU_OFFERING_IDS: [
+        'd50bdf1a2fec93509154938e8ea4e38b'
+    ],
+
+    initialize: function() {},
+
+    canHandleRequest: function(pricingEngineContext) {
+        return true;
+    },
+
+    getBaseListPrice: function(pricingEngineContext) {
+        var baseListPriceLines = this._getStandardBaseListPrice(pricingEngineContext);
+
+        var lineDetails = pricingEngineContext.getPricingEngineContextLineDetails();
+
+        var customSKUs = lineDetails.filter(function(lineRecord) {
+            return this.CUSTOM_SKU_OFFERING_IDS.indexOf(
+                String(lineRecord.getProductOffering())
+            ) !== -1;
+        }, this);
+
+        if (customSKUs.length > 0) {
+            this._getCustomSKUListPrice(pricingEngineContext, customSKUs, baseListPriceLines);
+        }
+
+
+        return baseListPriceLines;
+    },
+
+    _getStandardBaseListPrice: function(pricingEngineContext) {
+        var contractImpl =
+            new sn_csm_pricing.ContractAndEntitlementListPriceImplementationOOB();
+
+        if (contractImpl.canHandleRequest(pricingEngineContext))
+            return contractImpl.getBaseListPrice(pricingEngineContext);
+
+        return new sn_csm_pricing.ListPriceImplementationOOB()
+            .getBaseListPrice(pricingEngineContext);
+    },
+
+    _getCustomSKUListPrice: function(pricingEngineContext, lineDetails, baseListPriceLines) {
+        try {
+            var headerDetails = pricingEngineContext.getPricingEngineContextHeaderDetail();
+            var table = headerDetails.contextVariables.source_system || pricingEngineContext.rawRequest.header.sys_class_name;
+            var recordId = headerDetails.contextVariables.requesting_record_id ||
+                pricingEngineContext.rawRequest.header.header_id;
+            if (table == "sn_quote_mgmt_core_quote") {
+                lineDetails.forEach(function(lineRecord) {
+                    var offeringId = String(lineRecord.getProductOffering());
+                    var gr = new GlideRecord("sn_quote_mgmt_core_quote_line_item");
+                    gr.addQuery("quote", recordId);
+                    gr.addQuery("product_offering", offeringId);
+                    gr.addNotNullQuery("u_estimated_cost");
+                    gr.setValue(1);
+                    gr.query();
+                    var productPrice;
+                    if (gr.next()) {
+                        var estimatedCost = parseFloat(gr.u_estimated_cost);
+                        var margin = parseFloat(gr.u_targeted_margin);
+                        if (!isFinite(estimatedCost) || !isFinite(margin) || estimatedCost <= 0)
+                            productPrice = 0;
+                        else
+                            productPrice = estimatedCost * (1 + margin / 100);
+                    } else
+                        productPrice = 0;
+                    this._setLinePrice(baseListPriceLines, lineRecord, productPrice);
+
+                }, this);
+            }
+        } catch (e) {
+
+        }
+    },
+    _setLinePrice: function(baseListPriceLines, lineRecord, productPrice) {
+        var lineId = String(lineRecord.getLineId());
+
+        var priceLine = baseListPriceLines.filter(function(line) {
+            return line && String(line.lineId) === lineId;
+        })[0];
+
+        if (priceLine) {
+            lineRecord.setListPrice(productPrice);
+            lineRecord.setBaseListPrice(productPrice);
+            priceLine.value = productPrice;
+            priceLine.status = 'Success';
+        } else {
+            baseListPriceLines.push({
+                value: productPrice,
+                status: 'Success',
+                lineId: lineRecord.getLineId()
+            });
+        }
+
+        lineRecord.setErrorCode(null);
+        lineRecord.setErrorMessage(null);
+    },
+
+    type: 'DemoListPriceImplementation'
+};]]]]><![CDATA[></script><sys_class_name>sys_script_include</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-05 20:08:01</sys_created_on><sys_id>32ec16bacfd8db5011d4b0783c851c0c</sys_id><sys_mod_count>52</sys_mod_count><sys_name>DemoListPriceImplementation</sys_name><sys_package display_value="Price Management" source="sn_csm_pricing">9853c4b3f5e14910f877e5c71491c2bd</sys_package><sys_policy/><sys_scope display_value="Price Management">9853c4b3f5e14910f877e5c71491c2bd</sys_scope><sys_update_name>sys_script_include_32ec16bacfd8db5011d4b0783c851c0c</sys_update_name><sys_updated_by>alekhya.oruganti@snc</sys_updated_by><sys_updated_on>2026-11-20 19:50:33</sys_updated_on></sys_script_include></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Price Management]">6ea13a824f9d4142cd3ebfa091b87d64</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>1e0998e693a81750cdfefc212103d6e9</sys_id>
+<table/>
+<target_name>DemoListPriceImplementation</target_name>
+<type>Script Include</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Price Management">9853c4b3f5e14910f877e5c71491c2bd</application>
+<category>customer</category>
+<comments/>
+<name>sys_extension_instance_0fec16bacfd8db5011d4b0783c851ccc</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_extension_instance"><sys_extension_instance action="INSERT_OR_UPDATE"><active>true</active><order>50</order><point>sn_csm_pricing.ListPriceExtensionPoint</point><script_include display_value="DemoListPriceImplementation">32ec16bacfd8db5011d4b0783c851c0c</script_include><sys_class_name>sys_extension_instance</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-05 20:08:02</sys_created_on><sys_id>0fec16bacfd8db5011d4b0783c851ccc</sys_id><sys_mod_count>4</sys_mod_count><sys_name>sn_csm_pricing.ListPriceExtensionPoint</sys_name><sys_package display_value="Price Management" source="sn_csm_pricing">9853c4b3f5e14910f877e5c71491c2bd</sys_package><sys_policy/><sys_scope display_value="Price Management">9853c4b3f5e14910f877e5c71491c2bd</sys_scope><sys_update_name>sys_extension_instance_0fec16bacfd8db5011d4b0783c851ccc</sys_update_name><sys_updated_by>deekshithreddy.sama@snc</sys_updated_by><sys_updated_on>2026-11-06 20:48:03</sys_updated_on></sys_extension_instance></record_update>]]></payload>
+<remote_update_set display_value="UPDATE-037-engineer-to-order-custom-sku-pricing [Price Management]">6ea13a824f9d4142cd3ebfa091b87d64</remote_update_set>
+<replace_on_upgrade>false</replace_on_upgrade>
+<sys_id>f2afabc393505310cdfefc212103d6c1</sys_id>
+<table/>
+<target_name>sn_csm_pricing.ListPriceExtensionPoint</target_name>
+<type>Extension Instance</type>
+<update_domain>global</update_domain>
+<update_set/>
+<view/>
+</sys_update_xml>
+</unload>

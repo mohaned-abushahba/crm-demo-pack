@@ -14,6 +14,36 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## UPDATE-037-engineer-to-order-custom-sku-pricing + Design persona (2026-12-08)
+Domain: Sales CRM
+Instance: krupacrm (built there 2026-11-05 … 11-20 by the SNC team, in several update sets: Default, "Pricing Changes", "Quote changes - Reseller , sales tax and RESt Endpoints", "Reseller Sales Agreement and Order line shipping type")
+What: The **Engineer to Order** flow. Clickpath:
+1. Sales (AE) configures the base product on the quote.
+2. Sales creates a Quote Task on the quote, routes it to the Design team (SCRM-Design Engineering), attaches the spec document and asks for a review of the configuration.
+3. Design (Noah Bennett) opens the task from the quote and reviews the spec and configuration.
+4. Design adds the custom SKU **Custom Engineered Power Generator** (`CUSTOM ENG1`, simple, one-time) to the quote.
+5. Design enters **Estimated Cost** on that quote line.
+6. Design creates a Quote Task back to the AE with the cost estimate.
+7. Sales enters **Targeted Margin** (%) on the line.
+8. The list price is calculated: Estimated Cost × (1 + Targeted Margin / 100), shown on the quote line.
+Config (UPDATE-037, 16 records, see `update-sets/README.md`): the two quote line fields, their pricing context variables and L2C mapping, a list_edit ACL on Estimated Cost, the re-pricing BR, the quote line workspace form layout, and `DemoListPriceImplementation` on the List Price extension point.
+Seed (hand-spliced, `number` left out so the platform assigns one; krupacrm's PRDOF01103 is already the Conference 3-Day Pass here):
+- From krupacrm, sys_ids preserved: offering `d50bdf1a2fec93509154938e8ea4e38b` (Custom Engineered Power Generator, categories Power Generators + Top-level Simple Products), its 2 category rows, its UOM row (Each), its $0 line on the Standard Price List (`a53fdb9e…`).
+- **New Design persona** (decision 2026-12-08: a new user and group; krupacrm used a renamed AE called "Engineer Manager"), fresh sys_ids: user `noah.bennett` (Noah Bennett_DESIGN_ENG_GLOBAL, Design Engineer, department Product, `8f3c2a71…`), group **SCRM-Design Engineering** (`2b7e9d43…`, manager Noah Bennett), membership, and group roles `sn_quote_mgmt_core.quote_writer` (edit any quote and quote line, incl. Estimated Cost; create Quote Tasks; not territory-scoped) and `sn_sales_common.sales_restricted_agent` (CRM Workspace and the Sales menus, the same base role as SCRM-Solution Consultants). `external-refs.json`: quote_writer added.
+- `seed/dist/golden-demo-seed.json` rebuilt from the committed fixtures plus these 10 records only (75 tables, 3,697 records). It also picks up Marcus Patel's `sn_prm.partner_ui` expected role, committed earlier without a rebuild.
+Not configured, by finding: Quote Tasks and their attachments. krupacrm made no change to `sn_quote_mgmt_core_quote_task` or to attachments: the OOB quote task ACLs already allow quote_writer to create, read and write tasks, and its `assigned_to` override has no reference qualifier, so the Design user can be assigned. Attaching the spec is the OOB attachment on the task (or on the quote, the fallback the brief allows).
+Caveats:
+- **Deployed and tested on opmsalescrmstage (2026-12-08).** Commit order: [Sales Agreement Data Model] (fields) first, then [Quote Management Data Model], [Quote Management Application], [Price Management]. The only preview problems were the form section's two "Could not find a table field" errors, which clear once the fields are committed (re-preview, then commit). Imported by parsing the XML into `sys_remote_update_set` / `sys_update_xml`, then preview/commit through `/api/sn_cicd/update_set/`. Seed: the 9 records loaded by sys_id (offering numbered PRDOF01012 there). The price list line went onto the **published** Standard Price List directly, with no draft step. The offering's `status` cannot be set to published through the Table API (silently discarded), so it was published with the form's Publish action.
+  Test (Fix Script, impersonating `noah.bennett`, on a scratch quote): quote_writer + sales_restricted_agent are enough to read/write the quote, add the custom line, edit Estimated Cost and Targeted Margin, and create a Quote Task assigned to the AE. A new line gets Targeted Margin 40. Entering cost 10,000 priced it at 14,000 on the cost entry alone, and margin 50 re-priced it to 15,000; the quote total followed. Checked by hand in CRM Workspace: open the quote from the task, both fields on the line form, 40 prefilled on a new line, attaching to the task.
+  Open: as Noah, OOB process-record sync on quote line insert/update ("Check table name and BOT fields" on `sn_bo_core_process_resource`) aborts because he lacks `query_match` on its `object` / `parent_object` / `business_process_record` fields. Pricing and the quote are unaffected. Not checked whether other sales personas hit the same, or whether the demo uses that record.
+- **Margin prefill (40%): changed from krupacrm (2026-12-08).** krupacrm has no default on Targeted Margin, and its BR only re-priced when the margin *changed*, so a prefilled 40 would never trigger pricing. In the pack, Targeted Margin defaults to `40` (dictionary `default_value`), and the BR script re-prices when the margin changes **or** when Estimated Cost changes while a margin is set. The BR's condition already fired on either field; only the script gate changed. The payloads' `sys_updated_on` / `sys_mod_count` still carry krupacrm's values.
+- `noah.bennett` has no password in `seed/secrets/passwords.json` (it comes from the persona sheet) and no `expected-user-roles.json` entry (computed from a source instance), so the loader sets neither.
+- The script include keeps krupacrm's `gr.setValue(1)` (a no-op, probably meant as `setLimit(1)`). It does no harm here because the lookup is by quote and offering.
+Source records on krupacrm: script include `32ec16bacfd8db5011d4b0783c851c0c`, extension instance `0fec16bacfd8db5011d4b0783c851ccc`, BR `3a269f6e936c5750cdfefc212103d64d`, ACL `e2bf406a93681750cdfefc212103d628`. Example tasks: QTASK0001021/1024/1027 (Asher Sky → Engineer Manager).
+File: update-sets/UPDATE-037-engineer-to-order-custom-sku-pricing.xml; seed/data/030-, 040-, 050-, 070-, 450-, 455-, 460-, 510-*.json, external-refs.json; seed/dist/golden-demo-seed.json
+
+---
+
 ## UPDATE-035-solana-conglomerate-quote-template (2026-12-08)
 Domain: Sales CRM
 Instance: opmsalescrmstage
