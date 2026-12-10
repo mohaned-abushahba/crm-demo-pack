@@ -1,0 +1,582 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<unload unload_date="2026-12-09 12:00:00">
+<sys_remote_update_set action="INSERT_OR_UPDATE"><application display_value="Global">global</application><application_name>Global</application_name><application_scope>global</application_scope><description>Generic fulfillment plan: when an order is submitted, every top order line with action Add (any product offering, Customer Order Task Policy row 900) runs subflow Order Fulfillment Plan, which calls OrderFulfillmentPlan.buildPlan. It creates unassigned order tasks from the order lines: header tasks once per order, and per top line a validate task, prepare/deliver/verify tasks for each direct child line, and a complete task, with planned dates and predecessor links for the Order timeline. BRs open successors, stamp actual dates, keep the timeline on and complete the order. No product, catalog, user or group is hard-coded.</description><name>UPDATE-036-order-fulfillment-plan-tasks [Global]</name><origin_sys_id>4e58508ef0a740b89935ee3fedf56da8</origin_sys_id><remote_sys_id>4e58508ef0a740b89935ee3fedf56da8</remote_sys_id><state>loaded</state><sys_id>4e58508ef0a740b89935ee3fedf56da8</sys_id></sys_remote_update_set>
+<sys_remote_update_set action="INSERT_OR_UPDATE"><application display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</application><application_name>Order Management</application_name><application_scope>sn_ind_tmt_orm</application_scope><description>Generic fulfillment plan: when an order is submitted, every top order line with action Add (any product offering, Customer Order Task Policy row 900) runs subflow Order Fulfillment Plan, which calls OrderFulfillmentPlan.buildPlan. It creates unassigned order tasks from the order lines: header tasks once per order, and per top line a validate task, prepare/deliver/verify tasks for each direct child line, and a complete task, with planned dates and predecessor links for the Order timeline. BRs open successors, stamp actual dates, keep the timeline on and complete the order. No product, catalog, user or group is hard-coded.</description><name>UPDATE-036-order-fulfillment-plan-tasks [Order Management]</name><origin_sys_id>8c9cc666b7ab45bfbb63d94e2cf750ec</origin_sys_id><remote_sys_id>8c9cc666b7ab45bfbb63d94e2cf750ec</remote_sys_id><state>loaded</state><sys_id>8c9cc666b7ab45bfbb63d94e2cf750ec</sys_id></sys_remote_update_set>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>global</application><category>customer</category><comments/><name>sys_script_include_b2d23956eead4f319789482dede3ee0a</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update table="sys_script_include"&gt;&lt;sys_script_include action="INSERT_OR_UPDATE"&gt;&lt;access&gt;public&lt;/access&gt;&lt;active&gt;true&lt;/active&gt;&lt;api_name&gt;global.OrderFulfillmentPlan&lt;/api_name&gt;&lt;caller_access/&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;description&gt;Builds and drives a fulfillment plan (unassigned order tasks with planned dates and predecessors) for any product offering on a Customer Order, from the order lines. No product, catalog, user or group is hard-coded.&lt;/description&gt;&lt;mobile_callable&gt;false&lt;/mobile_callable&gt;&lt;name&gt;OrderFulfillmentPlan&lt;/name&gt;&lt;sandbox_callable&gt;false&lt;/sandbox_callable&gt;&lt;script&gt;&lt;![CDATA[// Script Include: OrderFulfillmentPlan (global, accessible from all scopes)
+// Builds a fulfillment plan as Order Tasks for ANY product offering on a Customer Order, from the order's own lines.
+// Nothing is hard-coded: no product offerings, catalogs, codes, users or groups. Tasks are left unassigned.
+//
+//   buildPlan(topLineId, dryRun) - called by subflow "Order Fulfillment Plan" (Customer Order Task Policy row 900,
+//                                  any top order line with action Add). The lead top line builds the whole order.
+//   onTaskClosed(task)           - called by BR "Fulfillment Plan - task progression"; opens successors,
+//                                  closes Monitor Fulfillment when every product task is done, re-forecasts dates.
+//   completeOrderIfDone(orderId) - called by BRs "Fulfillment Plan - auto-complete order" (a task closes) and
+//                                  "Fulfillment Plan - complete on start" (the order leaves Submitted); completes
+//                                  the lines and the order once no task on the order is active.
+//
+// Plan shape:
+//   Header (once per order):  Validate Order -&gt; Confirm Fulfillment Plan -&gt; Initiate Customer Onboarding
+//                                                                       -&gt; Monitor Fulfillment -&gt; Validate Completion and Complete Order
+//   Per top order line:       &lt;Offering&gt; · Validate Line Configuration  (after Confirm Fulfillment Plan)
+//     per direct child line:    &lt;Child&gt; · Prepare and Validate -&gt; &lt;Child&gt; · &lt;Deliver|Provision&gt; -&gt; &lt;Child&gt; · Verify and Complete
+//                               (a top line with no child lines gets that lane itself)
+//                               &lt;Offering&gt; · Confirm Delivery and Complete Lines (after every child lane)
+// Dependencies are stored as planned-task predecessor links, which also draw the Order timeline arrows.
+// Readiness and the re-forecast read those links, so any product structure works.
+// Tasks are tagged correlation_id = 'OFP:&lt;key&gt;' (header keys H_*, line keys &lt;line number&gt;_*), so a re-run is idempotent.
+var OrderFulfillmentPlan = Class.create();
+OrderFulfillmentPlan.prototype = {
+
+    TASK: 'sn_ind_tmt_orm_order_task',
+    LINE: 'sn_ind_tmt_orm_order_line_item',
+    ORDER: 'sn_ind_tmt_orm_order',
+    REL: 'planned_task_rel_planned_task',
+    REQ_TOP_OLI: 'edb3a3543fd80310358b8a5d001f8bb1',      // OOB Request Definition "Top Order Line Item"
+    REL_PREDECESSOR: '33a57d3d0a0a0b7b00819e4d4402fb14',  // OOB task_rel_type "Predecessor of::Successor of"
+    SCHEDULE: '08fcd0830a0a0b2600079f56b1adb9ae',         // OOB schedule "8-5 weekdays"
+    PREFIX: 'OFP:',
+    DISPLAY: 'Fulfillment Plan',
+    CLOSED: ['4', '5', '6'],                               // Resolved, Closed complete, Canceled
+    PRE_FULFILLMENT: ['draft', 'submitted', 'enrichment_in_progress', 'enrichment_on_hold'],   // order states before fulfillment
+
+    // Planned effort in hours per task kind
+    HOURS: { H_VALIDATE: 2, H_CONFIRM: 4, H_ONBOARD: 16, H_MONITOR: 0, H_COMPLETE: 4,
+        TOP_VALIDATE: 2, PREP: 4, DELIVER_GOODS: 24, DELIVER: 16, VERIFY: 2, TOP_COMPLETE: 2 },
+
+    initialize: function () {},
+
+    // ---------------------------------------------------------------- build
+    buildPlan: function (topLineId, dryRun) {
+        var out = { order: '', top_line: '', created: 0, skipped: false, tasks: [] };
+        var top = new GlideRecord(this.LINE);
+        if (!top.get(topLineId)) { out.error = 'top line not found'; return out; }
+        var order = new GlideRecord(this.ORDER);
+        if (!order.get(top.getValue('order'))) { out.error = 'order not found'; return out; }
+        out.order = order.getValue('number');
+        out.top_line = top.getValue('number');
+        var orderId = order.getUniqueValue();
+
+        // The policy starts one subflow per top line, in parallel. Only the lead top line (lowest-numbered top line
+        // with action Add, the lines policy row 900 matches) builds, and it builds the whole order: header plus every
+        // top line. The others skip, so only one invocation ever writes and no lock is needed.
+        var tops = this._topLines(orderId);
+        if (!tops.length || tops[0].getUniqueValue() != top.getUniqueValue()) {
+            out.skipped = true;
+            out.lead = tops.length ? tops[0].getValue('number') : '';
+            return out;
+        }
+
+        var plan = this._planTasks(orderId);
+        var defs = [];
+        if (!plan.H_VALIDATE) defs = defs.concat(this._headerDefs(order));
+        var self = this;
+        tops.forEach(function (tl) {
+            if (plan[tl.getValue('number') + '_VALIDATE']) return;   // already built: re-runs are idempotent
+            self._lineDefs(order, tl).forEach(function (d) { d.top = tl.getUniqueValue(); defs.push(d); });
+        });
+        if (!defs.length) { out.skipped = true; return out; }
+
+        // Planned dates: tasks already on the order keep theirs
+        this._schedule(defs, plan);
+
+        var created = {};
+        Object.keys(plan).forEach(function (k) { created[k] = plan[k].getUniqueValue(); });
+        defs.forEach(function (d) {
+            out.tasks.push(d.key + ' | ' + d.title + ' | ' + d.hours + 'h | ' + d.start.getDisplayValue() +
+                ' -&gt; ' + d.end.getDisplayValue() + ' | after ' + (d.preds.join(',') || '-'));
+            if (dryRun) return;
+            var t = new GlideRecord(self.TASK);
+            t.initialize();
+            t.setValue('customer_order', orderId);
+            t.setValue('top_order_line_item', d.top || top.getUniqueValue());
+            t.setValue('order_line_item', d.line || d.top || top.getUniqueValue());
+            t.setValue('request_type', self.REQ_TOP_OLI);
+            t.setValue('short_description', d.title);
+            t.setValue('description', d.description);
+            t.setValue('correlation_id', self.PREFIX + d.key);
+            t.setValue('correlation_display', self.DISPLAY);
+            t.setValue('calculation_type', 'manual');
+            t.setValue('time_constraint', 'start_on');
+            t.setValue('expected_start', d.start.getValue());
+            t.setValue('start_date', d.start.getValue());
+            t.setValue('end_date', d.end.getValue());
+            t.duration.setDateNumericValue(self._durMs(d.hours));
+            t.setValue('state', 0);   // Draft until its predecessors close
+            created[d.key] = t.insert();
+            out.created++;
+        });
+        if (dryRun) return out;
+
+        this._enableTimeline(orderId);
+        defs.forEach(function (d) {
+            d.preds.forEach(function (p) { self._link(created[p], created[d.key]); });
+        });
+
+        // Open what is ready now: tasks with no predecessor, or whose predecessors already closed
+        plan = this._planTasks(orderId);
+        defs.forEach(function (d) {
+            var t = plan[d.key];
+            if (t &amp;&amp; t.getValue('state') == '0' &amp;&amp; self._ready(t, plan)) self._open(t);
+        });
+        this._replan(orderId);
+        return out;
+    },
+
+    // Top order lines with action Add, lowest number first
+    _topLines: function (orderId) {
+        var out = [];
+        var g = new GlideRecord(this.LINE);
+        g.addQuery('order', orderId);
+        g.addNullQuery('parent_line_item');
+        g.addQuery('action', 'add');
+        g.orderBy('number');
+        g.query();
+        while (g.next()) {
+            var r = new GlideRecord(this.LINE);
+            r.get(g.getUniqueValue());
+            out.push(r);
+        }
+        return out;
+    },
+
+    _headerDefs: function (order) {
+        var acct = order.account.getDisplayValue() || 'the customer';
+        var quote = order.quote.getDisplayValue();
+        var h = this.HOURS;
+        return [
+            { key: 'H_VALIDATE', title: 'Header · Validate Order', hours: h.H_VALIDATE, preds: [],
+                description: 'Validate order ' + order.getValue('number') + ' for ' + acct + '.\n' +
+                    '1. Confirm the account and contact are active.\n' +
+                    '2. Verify billing and shipping addresses.\n' +
+                    '3. Check pricing and term against ' + (quote || 'the quote') + '.\n' +
+                    '4. Check every order line has a complete configuration.' },
+            { key: 'H_CONFIRM', title: 'Header · Confirm Fulfillment Plan', hours: h.H_CONFIRM, preds: ['H_VALIDATE'],
+                description: 'Review the generated fulfillment plan with the customer and confirm the planned dates.' },
+            { key: 'H_ONBOARD', title: 'Header · Initiate Customer Onboarding', hours: h.H_ONBOARD, preds: ['H_CONFIRM'],
+                description: 'Send the welcome pack to ' + acct + ', schedule the kickoff call and share the plan timeline.' },
+            { key: 'H_MONITOR', title: 'Header · Monitor Fulfillment', hours: h.H_MONITOR, preds: ['H_CONFIRM'], monitor: true,
+                description: 'Tracks every product task on this order. Closes automatically when all of them are done.' },
+            { key: 'H_COMPLETE', title: 'Header · Validate Completion and Complete Order', hours: h.H_COMPLETE, preds: ['H_MONITOR'],
+                description: 'Confirm every order line is delivered, then close this task. The order lines and the order complete automatically.' }
+        ];
+    },
+
+    _lineDefs: function (order, top) {
+        var h = this.HOURS;
+        var tree = this._lineTree(order.getUniqueValue());
+        var topNode = tree.byId[top.getUniqueValue()];
+        var topKey = top.getValue('number');
+        var topName = topNode.name;
+        var children = topNode.children.length ? topNode.children : [topNode];
+        var defs = [];
+        var lastKeys = [];
+
+        defs.push({ key: topKey + '_VALIDATE', title: topName + ' · Validate Line Configuration', hours: h.TOP_VALIDATE,
+            preds: ['H_CONFIRM'], line: top.getUniqueValue(),
+            description: 'Validate the configuration of ' + topName + ' (' + topKey + ').\n' + this._describe(topNode, 0) });
+
+        var self = this;
+        children.forEach(function (c) {
+            var k = c.number;
+            var goods = self._isGoods(c);
+            var detail = self._describe(c, 0);
+            defs.push({ key: k + '_PREP', title: c.name + ' · Prepare and Validate', hours: h.PREP,
+                preds: [topKey + '_VALIDATE'], line: c.id,
+                description: 'Confirm the requirements and readiness for ' + c.name + '.\n' + detail });
+            defs.push({ key: k + '_DELIVER', title: c.name + ' · ' + (goods ? 'Ship and Install' : 'Provision and Deliver'),
+                hours: goods ? h.DELIVER_GOODS : h.DELIVER, preds: [k + '_PREP'], line: c.id,
+                description: (goods ? 'Ship and install ' : 'Provision and deliver ') + c.name + '.\n' + detail });
+            defs.push({ key: k + '_VERIFY', title: c.name + ' · Verify and Complete', hours: h.VERIFY,
+                preds: [k + '_DELIVER'], line: c.id,
+                description: 'Verify ' + c.name + ' with the customer and confirm the lines are delivered.' });
+            lastKeys.push(k + '_VERIFY');
+        });
+
+        if (topNode.children.length) {
+            defs.push({ key: topKey + '_COMPLETE', title: topName + ' · Confirm Delivery and Complete Lines', hours: h.TOP_COMPLETE,
+                preds: lastKeys, line: top.getUniqueValue(),
+                description: 'Confirm every component of ' + topName + ' is delivered and complete its order lines.' });
+        }
+        return defs;
+    },
+
+    // goods (hardware) when the line or any line under it has a goods specification
+    _isGoods: function (node) {
+        if ((node.specType || '').toLowerCase() == 'goods') return true;
+        for (var i = 0; i &lt; node.children.length; i++) if (this._isGoods(node.children[i])) return true;
+        return false;
+    },
+
+    _describe: function (node, depth) {
+        var pad = new Array(depth + 1).join('  ');
+        var row = pad + '- ' + node.name + (node.qty &gt; 1 ? ' x ' + node.qty : '');
+        if (node.chars.length) row += ' (' + node.chars.join(', ') + ')';
+        var self = this;
+        var rows = [row];
+        node.children.forEach(function (c) { rows.push(self._describe(c, depth + 1)); });
+        return rows.join('\n');
+    },
+
+    // All lines of the order as a tree, with characteristic values
+    _lineTree: function (orderId) {
+        var chars = {};
+        var cv = new GlideRecord('sn_ind_tmt_orm_order_characteristic_value');
+        if (cv.isValid()) {
+            cv.addQuery('order_line_item.order', orderId);
+            cv.query();
+            while (cv.next()) {
+                var lid = cv.getValue('order_line_item');
+                var val = cv.characteristic_option.getDisplayValue() || cv.getValue('characteristic_option_value');
+                if (val) (chars[lid] = chars[lid] || []).push(cv.characteristic.getDisplayValue() + ': ' + val);
+            }
+        }
+        var byId = {}, list = [];
+        var li = new GlideRecord(this.LINE);
+        li.addQuery('order', orderId);
+        li.orderBy('number');
+        li.query();
+        while (li.next()) {
+            var n = { id: li.getUniqueValue(), number: li.getValue('number'), parent: li.getValue('parent_line_item'),
+                name: li.product_offering.getDisplayValue() || li.getValue('number'),
+                qty: parseFloat(li.getValue('quantity')) || 0,
+                specType: li.product_offering.product_specification.specification_type + '' ||
+                    li.product_specification.specification_type + '',
+                chars: chars[li.getUniqueValue()] || [], children: [] };
+            byId[n.id] = n;
+            list.push(n);
+        }
+        list.forEach(function (n) { if (n.parent &amp;&amp; byId[n.parent]) byId[n.parent].children.push(n); });
+        return { byId: byId, list: list };
+    },
+
+    // Forward pass on the 8-5 weekdays schedule. Existing tasks keep their dates and anchor the new ones.
+    _schedule: function (defs, plan) {
+        var sched = new GlideSchedule(this.SCHEDULE);
+        var now = new GlideDateTime();
+        var ends = {};
+        Object.keys(plan).forEach(function (k) { ends[k] = new GlideDateTime(plan[k].getValue('end_date') || now); });
+        defs.forEach(function (d) {
+            var start = new GlideDateTime(now);
+            d.preds.forEach(function (p) { if (ends[p] &amp;&amp; ends[p].after(start)) start = new GlideDateTime(ends[p]); });
+            d.start = start;
+            d.end = d.monitor ? new GlideDateTime(start) : sched.add(new GlideDateTime(start), new GlideDuration(d.hours * 3600 * 1000));
+            ends[d.key] = d.end;
+        });
+    },
+
+    // ---------------------------------------------------------------- progression
+    onTaskClosed: function (task) {
+        var orderId = task.getValue('customer_order');
+        var plan = this._planTasks(orderId);
+        var self = this;
+        Object.keys(plan).forEach(function (k) {
+            var t = plan[k];
+            if (t.getValue('state') == '0' &amp;&amp; self._ready(t, plan)) self._open(t);
+        });
+        // Monitor closes when every product task is done
+        var mon = plan.H_MONITOR;
+        if (mon &amp;&amp; mon.getValue('state') == '2') {
+            var allDone = Object.keys(plan).every(function (k) {
+                return k.indexOf('H_') === 0 || self._closed(plan[k]);
+            });
+            if (allDone) {
+                mon.work_notes = 'All product fulfillment tasks on this order are complete.';
+                mon.setValue('state', 5);
+                mon.update();   // re-enters onTaskClosed and opens Validate Completion
+            }
+        }
+        this._replan(orderId);
+    },
+
+    _ready: function (t, plan) {
+        var preds = this._preds(t.getUniqueValue());
+        var byId = {};
+        Object.keys(plan).forEach(function (k) { byId[plan[k].getUniqueValue()] = plan[k]; });
+        var self = this;
+        return preds.every(function (id) { return !byId[id] || self._closed(byId[id]); });
+    },
+
+    _open: function (t) {
+        if (this._code(t) == 'H_MONITOR') {
+            t.setValue('state', 2);
+            t.work_notes = 'Monitoring fulfillment: this task closes automatically when every product task is done.';
+        } else {
+            t.setValue('state', 1);
+            t.work_notes = 'Ready to start: all prerequisite tasks are complete. Planned window ' +
+                t.start_date.getDisplayValue() + ' to ' + t.end_date.getDisplayValue() + '.';
+        }
+        t.update();
+    },
+
+    _closed: function (t) {
+        return this.CLOSED.indexOf(t.getValue('state')) &gt; -1;
+    },
+
+    // ---------------------------------------------------------------- timeline
+    // Re-forecast: closed tasks snap to their actual dates, open ones move forward from their predecessors.
+    _replan: function (orderId) {
+        var plan = this._planTasks(orderId);
+        var keys = Object.keys(plan);
+        var byId = {}, preds = {};
+        var self = this;
+        keys.forEach(function (k) { byId[plan[k].getUniqueValue()] = k; });
+        keys.forEach(function (k) {
+            preds[k] = self._preds(plan[k].getUniqueValue()).map(function (id) { return byId[id]; })
+                .filter(function (p) { return !!p; });
+        });
+        var sched = new GlideSchedule(this.SCHEDULE);
+        var now = new GlideDateTime();
+        var starts = {}, ends = {};
+        var place = function (k) {
+            var t = plan[k];
+            if (self._closed(t)) {
+                ends[k] = new GlideDateTime(t.work_end.nil() ? now : t.getValue('work_end'));
+                starts[k] = new GlideDateTime(t.work_start.nil() ? ends[k] : t.getValue('work_start'));
+                return;
+            }
+            var start = new GlideDateTime(now);
+            if (!t.work_start.nil()) start = new GlideDateTime(t.getValue('work_start'));
+            else preds[k].forEach(function (p) { if (ends[p] &amp;&amp; ends[p].after(start)) start = new GlideDateTime(ends[p]); });
+            starts[k] = start;
+            ends[k] = k == 'H_MONITOR' ? new GlideDateTime(start) :
+                sched.add(new GlideDateTime(start), new GlideDuration(self._hours(t) * 3600 * 1000));
+        };
+        this._topo(keys, preds).forEach(place);
+        // Monitor spans to the last product task; Validate Completion follows Monitor
+        if (plan.H_MONITOR &amp;&amp; !this._closed(plan.H_MONITOR)) {
+            keys.forEach(function (k) {
+                if (k.indexOf('H_') !== 0 &amp;&amp; ends[k].after(ends.H_MONITOR)) ends.H_MONITOR = new GlideDateTime(ends[k]);
+            });
+            if (plan.H_COMPLETE) place('H_COMPLETE');
+        }
+        keys.forEach(function (k) {
+            var t = plan[k];
+            if (t.getValue('expected_start') != starts[k].getValue() || t.getValue('end_date') != ends[k].getValue()) {
+                t.setValue('expected_start', starts[k].getValue());
+                t.setValue('start_date', starts[k].getValue());
+                t.setValue('end_date', ends[k].getValue());
+                t.setWorkflow(false);
+                t.update();
+            }
+        });
+    },
+
+    // Kahn's algorithm; anything left in a cycle is appended in key order
+    _topo: function (keys, preds) {
+        var done = {}, out = [];
+        var progress = true;
+        while (out.length &lt; keys.length &amp;&amp; progress) {
+            progress = false;
+            keys.forEach(function (k) {
+                if (done[k]) return;
+                if (preds[k].every(function (p) { return done[p]; })) { done[k] = true; out.push(k); progress = true; }
+            });
+        }
+        keys.forEach(function (k) { if (!done[k]) out.push(k); });
+        return out;
+    },
+
+    _enableTimeline: function (orderId) {
+        var o = new GlideRecord(this.ORDER);
+        if (o.get(orderId) &amp;&amp; o.getValue('jeopardy_management') != '1') {
+            o.setValue('jeopardy_management', true);
+            o.update();
+        }
+    },
+
+    // run_calc_brs=false skips the planned-task "external dependency" check and date recalculation
+    _link: function (parentId, childId) {
+        if (!parentId || !childId) return false;
+        var r = new GlideRecord(this.REL);
+        r.addQuery('parent', parentId);
+        r.addQuery('child', childId);
+        r.query();
+        if (r.hasNext()) return false;
+        r.initialize();
+        r.setValue('parent', parentId);
+        r.setValue('child', childId);
+        r.setValue('type', this.REL_PREDECESSOR);
+        r.setValue('sub_type', 'fs');
+        r.setValue('run_calc_brs', false);
+        return !!r.insert();
+    },
+
+    _preds: function (taskId) {
+        var ids = [];
+        var r = new GlideRecord(this.REL);
+        r.addQuery('child', taskId);
+        r.addQuery('type', this.REL_PREDECESSOR);
+        r.query();
+        while (r.next()) ids.push(r.getValue('parent'));
+        return ids;
+    },
+
+    // Durations read like a project plan: under a day in hours, otherwise working days (8 h)
+    _durMs: function (hours) {
+        if (hours &lt; 8) return Math.max(hours, 1) * 3600 * 1000;
+        return Math.round(hours / 8) * 24 * 3600 * 1000;
+    },
+
+    _hours: function (t) {
+        var h = t.duration.dateNumericValue() / 3600000;
+        return h &lt; 24 ? h : (h / 24) * 8;
+    },
+
+    // ---------------------------------------------------------------- helpers
+    _planTasks: function (orderId) {
+        var map = {};
+        var g = new GlideRecord(this.TASK);
+        g.addQuery('customer_order', orderId);
+        g.addQuery('correlation_id', 'STARTSWITH', this.PREFIX);
+        g.query();
+        while (g.next()) {
+            var t = new GlideRecord(this.TASK);
+            t.get(g.getUniqueValue());
+            map[this._code(t)] = t;
+        }
+        return map;
+    },
+
+    // Completes the order lines and the order once every task on the order is closed, including tasks other
+    // policy rows created. Called by BR "Fulfillment Plan - auto-complete order" (a task closes) and by BR
+    // "Fulfillment Plan - complete on start" (the order leaves its pre-fulfillment states).
+    completeOrderIfDone: function (orderId) {
+        if (!orderId || !this.hasPlan(orderId)) return false;   // other orders keep their own completion process
+        var mutex = GlideMutex.get('ofp_autocomplete_' + orderId);   // one completer per order
+        try {
+            var order = new GlideRecord(this.ORDER);
+            if (!order.get(orderId)) return false;
+            if (['completed', 'canceled', 'rejected'].indexOf(order.getValue('state')) &gt; -1) return false;
+            // Until the platform has finished its own header checks it still moves the lines to New, which would
+            // overwrite a completion made now. BR "Fulfillment Plan - complete on start" retries then.
+            if (this.PRE_FULFILLMENT.indexOf(order.getValue('state')) &gt; -1) return false;
+
+            // Same test as the platform's own "Validate Order Line Items Complete" rule: a task is open while it is
+            // active, and Resolved tasks stay active. Checking first means lines are never completed on an order
+            // that the platform would then refuse to complete.
+            var open = new GlideAggregate(this.TASK);
+            open.addQuery('customer_order', orderId);
+            open.addActiveQuery();
+            open.addAggregate('COUNT');
+            open.query();
+            if (open.next() &amp;&amp; parseInt(open.getAggregate('COUNT'), 10) &gt; 0) return false;
+
+            // Top lines first: the platform cascades a top line's state to its child lines.
+            // The second pass re-reads and completes anything the cascade did not reach.
+            var lines = 0;
+            var self = this;
+            [true, false].forEach(function (topOnly) {
+                var l = new GlideRecord(self.LINE);
+                l.addQuery('order', orderId);
+                if (topOnly) l.addNullQuery('parent_line_item');
+                l.addQuery('state', 'NOT IN', 'completed,canceled,rejected');
+                l.query();
+                while (l.next()) {
+                    l.setValue('state', 'completed');
+                    if (l.update()) lines++;
+                }
+            });
+
+            order.get(orderId);   // re-read: line updates may have touched the header
+            if (order.getValue('state') != 'completed') {
+                order.setValue('state', 'completed');
+                order.work_notes = 'All order tasks are complete. Order lines completed and order closed automatically.';
+                order.update();
+            }
+            return true;
+        } finally {
+            if (mutex) mutex.release();
+        }
+    },
+
+    hasPlan: function (orderId) {
+        var g = new GlideRecord(this.TASK);
+        g.addQuery('customer_order', orderId);
+        g.addQuery('correlation_id', 'STARTSWITH', this.PREFIX);
+        g.setLimit(1);
+        g.query();
+        return g.hasNext();
+    },
+
+    _code: function (t) {
+        return (t.getValue('correlation_id') || '').replace(this.PREFIX, '');
+    },
+
+    type: 'OrderFulfillmentPlan'
+};
+]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script_include&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;b2d23956eead4f319789482dede3ee0a&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;OrderFulfillmentPlan&lt;/sys_name&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_include_b2d23956eead4f319789482dede3ee0a&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;/sys_script_include&gt;&lt;/record_update&gt;</payload><remote_update_set>4e58508ef0a740b89935ee3fedf56da8</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>12213c2f86654e9f8ed506538f91dfad</sys_id><table></table><target_name>OrderFulfillmentPlan</target_name><type>Script Include</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>global</application><category>customer</category><comments/><name>sys_script_e4c0c6aee68340009fe95dd696fa3392</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_script"&gt;&lt;sys_script action="INSERT_OR_UPDATE"&gt;&lt;abort_action&gt;false&lt;/abort_action&gt;&lt;access&gt;package_private&lt;/access&gt;&lt;action_delete&gt;false&lt;/action_delete&gt;&lt;action_insert&gt;false&lt;/action_insert&gt;&lt;action_query&gt;false&lt;/action_query&gt;&lt;action_update&gt;true&lt;/action_update&gt;&lt;active&gt;true&lt;/active&gt;&lt;add_message&gt;false&lt;/add_message&gt;&lt;advanced&gt;true&lt;/advanced&gt;&lt;change_fields&gt;false&lt;/change_fields&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;collection&gt;sn_ind_tmt_orm_order_task&lt;/collection&gt;&lt;condition/&gt;&lt;description&gt;Opens the next fulfillment plan tasks when a plan task closes, closes Monitor Fulfillment when every product task is done, and re-forecasts planned dates (OrderFulfillmentPlan.onTaskClosed).&lt;/description&gt;&lt;execute_function&gt;false&lt;/execute_function&gt;&lt;filter_condition table="sn_ind_tmt_orm_order_task"&gt;correlation_idSTARTSWITHOFP:^stateCHANGESTO5^ORstateCHANGESTO4^ORstateCHANGESTO6^EQ&lt;item endquery="false" field="correlation_id" goto="false" newquery="false" operator="STARTSWITH" or="false" value="OFP:"/&gt;&lt;item display_value="Closed complete" endquery="false" field="state" goto="false" newquery="false" operator="CHANGESTO" or="false" value="5"/&gt;&lt;item display_value="Resolved" endquery="false" field="state" goto="false" newquery="false" operator="CHANGESTO" or="true" value="4"/&gt;&lt;item display_value="Canceled" endquery="false" field="state" goto="false" newquery="false" operator="CHANGESTO" or="true" value="6"/&gt;&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;&lt;/filter_condition&gt;&lt;is_rest&gt;false&lt;/is_rest&gt;&lt;message/&gt;&lt;name&gt;Fulfillment Plan - task progression&lt;/name&gt;&lt;order&gt;200&lt;/order&gt;&lt;priority&gt;100&lt;/priority&gt;&lt;rest_method/&gt;&lt;rest_method_text/&gt;&lt;rest_service/&gt;&lt;rest_service_text/&gt;&lt;rest_variables/&gt;&lt;role_conditions/&gt;&lt;script&gt;&lt;![CDATA[(function executeRule(current, previous /*null when async*/) {
+    new global.OrderFulfillmentPlan().onTaskClosed(current);
+})(current, previous);]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;e4c0c6aee68340009fe95dd696fa3392&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Fulfillment Plan - task progression&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_e4c0c6aee68340009fe95dd696fa3392&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;template/&gt;&lt;when&gt;after&lt;/when&gt;&lt;/sys_script&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=e4c0c6aee68340009fe95dd696fa3392"/&gt;&lt;/record_update&gt;</payload><remote_update_set>4e58508ef0a740b89935ee3fedf56da8</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>c93390f01187455b9856c0c6bc2cfc4c</sys_id><table>sn_ind_tmt_orm_order_task</table><target_name>Fulfillment Plan - task progression</target_name><type>Business Rule</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>global</application><category>customer</category><comments/><name>sys_script_9ed0791e8b7746878d387c79dcd27fab</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_script"&gt;&lt;sys_script action="INSERT_OR_UPDATE"&gt;&lt;abort_action&gt;false&lt;/abort_action&gt;&lt;access&gt;package_private&lt;/access&gt;&lt;action_delete&gt;false&lt;/action_delete&gt;&lt;action_insert&gt;false&lt;/action_insert&gt;&lt;action_query&gt;false&lt;/action_query&gt;&lt;action_update&gt;true&lt;/action_update&gt;&lt;active&gt;true&lt;/active&gt;&lt;add_message&gt;false&lt;/add_message&gt;&lt;advanced&gt;true&lt;/advanced&gt;&lt;change_fields&gt;false&lt;/change_fields&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;collection&gt;sn_ind_tmt_orm_order_task&lt;/collection&gt;&lt;condition/&gt;&lt;description&gt;Stamps actual start (work_start) and actual end (work_end) on fulfillment plan tasks when their state changes, so the Order timeline shows actuals.&lt;/description&gt;&lt;execute_function&gt;false&lt;/execute_function&gt;&lt;filter_condition table="sn_ind_tmt_orm_order_task"&gt;correlation_idSTARTSWITHOFP:^stateVALCHANGES^EQ&lt;item endquery="false" field="correlation_id" goto="false" newquery="false" operator="STARTSWITH" or="false" value="OFP:"/&gt;&lt;item endquery="false" field="state" goto="false" newquery="false" operator="VALCHANGES" or="false" value=""/&gt;&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;&lt;/filter_condition&gt;&lt;is_rest&gt;false&lt;/is_rest&gt;&lt;message/&gt;&lt;name&gt;Fulfillment Plan - actual dates&lt;/name&gt;&lt;order&gt;200&lt;/order&gt;&lt;priority&gt;100&lt;/priority&gt;&lt;rest_method/&gt;&lt;rest_method_text/&gt;&lt;rest_service/&gt;&lt;rest_service_text/&gt;&lt;rest_variables/&gt;&lt;role_conditions/&gt;&lt;script&gt;&lt;![CDATA[(function executeRule(current, previous /*null when async*/) {
+    var now = new GlideDateTime().getValue();
+    var st = current.getValue('state');
+    if ((st == '2' || st == '4' || st == '5') &amp;&amp; current.work_start.nil()) current.setValue('work_start', now);
+    if ((st == '4' || st == '5') &amp;&amp; current.work_end.nil()) current.setValue('work_end', now);
+})(current, previous);]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;9ed0791e8b7746878d387c79dcd27fab&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Fulfillment Plan - actual dates&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_9ed0791e8b7746878d387c79dcd27fab&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;template/&gt;&lt;when&gt;before&lt;/when&gt;&lt;/sys_script&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=9ed0791e8b7746878d387c79dcd27fab"/&gt;&lt;/record_update&gt;</payload><remote_update_set>4e58508ef0a740b89935ee3fedf56da8</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>99ec9344d58a420faa2c0faf07a8bf1c</sys_id><table>sn_ind_tmt_orm_order_task</table><target_name>Fulfillment Plan - actual dates</target_name><type>Business Rule</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>global</application><category>customer</category><comments/><name>sys_script_a07c9a32a50e4cc39581b24630b70ee1</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_script"&gt;&lt;sys_script action="INSERT_OR_UPDATE"&gt;&lt;abort_action&gt;false&lt;/abort_action&gt;&lt;access&gt;package_private&lt;/access&gt;&lt;action_delete&gt;false&lt;/action_delete&gt;&lt;action_insert&gt;false&lt;/action_insert&gt;&lt;action_query&gt;false&lt;/action_query&gt;&lt;action_update&gt;true&lt;/action_update&gt;&lt;active&gt;true&lt;/active&gt;&lt;add_message&gt;false&lt;/add_message&gt;&lt;advanced&gt;true&lt;/advanced&gt;&lt;change_fields&gt;false&lt;/change_fields&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;collection&gt;sn_ind_tmt_orm_order&lt;/collection&gt;&lt;condition/&gt;&lt;description&gt;Keeps jeopardy management on for orders that carry a fulfillment plan, so the Order timeline keeps using the planned dates.&lt;/description&gt;&lt;execute_function&gt;false&lt;/execute_function&gt;&lt;filter_condition table="sn_ind_tmt_orm_order"&gt;jeopardy_managementCHANGESTOfalse^EQ&lt;item endquery="false" field="jeopardy_management" goto="false" newquery="false" operator="CHANGESTO" or="false" value="false"/&gt;&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;&lt;/filter_condition&gt;&lt;is_rest&gt;false&lt;/is_rest&gt;&lt;message/&gt;&lt;name&gt;Fulfillment Plan - keep timeline dates&lt;/name&gt;&lt;order&gt;1000&lt;/order&gt;&lt;priority&gt;100&lt;/priority&gt;&lt;rest_method/&gt;&lt;rest_method_text/&gt;&lt;rest_service/&gt;&lt;rest_service_text/&gt;&lt;rest_variables/&gt;&lt;role_conditions/&gt;&lt;script&gt;&lt;![CDATA[(function executeRule(current, previous /*null when async*/) {
+    if (new global.OrderFulfillmentPlan().hasPlan(current.getUniqueValue())) current.setValue('jeopardy_management', true);
+})(current, previous);]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;a07c9a32a50e4cc39581b24630b70ee1&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Fulfillment Plan - keep timeline dates&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_a07c9a32a50e4cc39581b24630b70ee1&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;template/&gt;&lt;when&gt;before&lt;/when&gt;&lt;/sys_script&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=a07c9a32a50e4cc39581b24630b70ee1"/&gt;&lt;/record_update&gt;</payload><remote_update_set>4e58508ef0a740b89935ee3fedf56da8</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>1967ec5b6ba342a784d58368b603d5df</sys_id><table>sn_ind_tmt_orm_order</table><target_name>Fulfillment Plan - keep timeline dates</target_name><type>Business Rule</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>global</application><category>customer</category><comments/><name>sys_script_747283d128494fc6a2080d7ecaf06fa0</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_script"&gt;&lt;sys_script action="INSERT_OR_UPDATE"&gt;&lt;abort_action&gt;false&lt;/abort_action&gt;&lt;access&gt;package_private&lt;/access&gt;&lt;action_delete&gt;false&lt;/action_delete&gt;&lt;action_insert&gt;false&lt;/action_insert&gt;&lt;action_query&gt;false&lt;/action_query&gt;&lt;action_update&gt;true&lt;/action_update&gt;&lt;active&gt;true&lt;/active&gt;&lt;add_message&gt;false&lt;/add_message&gt;&lt;advanced&gt;true&lt;/advanced&gt;&lt;change_fields&gt;false&lt;/change_fields&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;collection&gt;sn_ind_tmt_orm_order_task&lt;/collection&gt;&lt;condition&gt;current.state.changes() &amp;amp;&amp;amp; ['4','5','6'].indexOf(current.getValue('state')) &amp;gt; -1 &amp;amp;&amp;amp; !current.customer_order.nil()&lt;/condition&gt;&lt;description&gt;When the last open task on an order with a fulfillment plan closes, completes the order lines and the order.&lt;/description&gt;&lt;execute_function&gt;false&lt;/execute_function&gt;&lt;filter_condition/&gt;&lt;is_rest&gt;false&lt;/is_rest&gt;&lt;message/&gt;&lt;name&gt;Fulfillment Plan - auto-complete order&lt;/name&gt;&lt;order&gt;200&lt;/order&gt;&lt;priority&gt;100&lt;/priority&gt;&lt;rest_method/&gt;&lt;rest_method_text/&gt;&lt;rest_service/&gt;&lt;rest_service_text/&gt;&lt;rest_variables/&gt;&lt;role_conditions/&gt;&lt;script&gt;&lt;![CDATA[(function executeRule(current, previous /*null when async*/) {
+    // Synchronous on purpose: completion runs in the transaction that closes the last task, once per close,
+    // instead of in async copies that can overlap. The script include holds a per-order lock and re-checks.
+    new global.OrderFulfillmentPlan().completeOrderIfDone(current.getValue('customer_order'));
+})(current, previous);]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;747283d128494fc6a2080d7ecaf06fa0&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Fulfillment Plan - auto-complete order&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_747283d128494fc6a2080d7ecaf06fa0&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;template/&gt;&lt;when&gt;after&lt;/when&gt;&lt;/sys_script&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=747283d128494fc6a2080d7ecaf06fa0"/&gt;&lt;/record_update&gt;</payload><remote_update_set>4e58508ef0a740b89935ee3fedf56da8</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>7afa1f6ce74848cd89e91f73625118a3</sys_id><table>sn_ind_tmt_orm_order_task</table><target_name>Fulfillment Plan - auto-complete order</target_name><type>Business Rule</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>global</application><category>customer</category><comments/><name>sys_script_0aea4bac0b3148cfa7416cccc2a9e9b5</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_script"&gt;&lt;sys_script action="INSERT_OR_UPDATE"&gt;&lt;abort_action&gt;false&lt;/abort_action&gt;&lt;access&gt;package_private&lt;/access&gt;&lt;action_delete&gt;false&lt;/action_delete&gt;&lt;action_insert&gt;false&lt;/action_insert&gt;&lt;action_query&gt;false&lt;/action_query&gt;&lt;action_update&gt;true&lt;/action_update&gt;&lt;active&gt;true&lt;/active&gt;&lt;add_message&gt;false&lt;/add_message&gt;&lt;advanced&gt;true&lt;/advanced&gt;&lt;change_fields&gt;false&lt;/change_fields&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;collection&gt;sn_ind_tmt_orm_order&lt;/collection&gt;&lt;condition&gt;current.state.changes() &amp;amp;&amp;amp; ['draft','submitted','enrichment_in_progress','enrichment_on_hold'].indexOf(previous.getValue('state')) &amp;gt; -1&lt;/condition&gt;&lt;description&gt;When an order with a fulfillment plan leaves its pre-fulfillment states and every task is already closed, completes the order lines and the order.&lt;/description&gt;&lt;execute_function&gt;false&lt;/execute_function&gt;&lt;filter_condition/&gt;&lt;is_rest&gt;false&lt;/is_rest&gt;&lt;message/&gt;&lt;name&gt;Fulfillment Plan - complete on start&lt;/name&gt;&lt;order&gt;200&lt;/order&gt;&lt;priority&gt;100&lt;/priority&gt;&lt;rest_method/&gt;&lt;rest_method_text/&gt;&lt;rest_service/&gt;&lt;rest_service_text/&gt;&lt;rest_variables/&gt;&lt;role_conditions/&gt;&lt;script&gt;&lt;![CDATA[(function executeRule(current, previous /*null when async*/) {
+    // The platform moves the order out of Submitted only after its own header tasks close, and it moves the
+    // lines to New as it does. If the fulfillment plan finished first, complete the order now.
+    new global.OrderFulfillmentPlan().completeOrderIfDone(current.getUniqueValue());
+})(current, previous);]]&gt;&lt;/script&gt;&lt;sys_class_name&gt;sys_script&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;0aea4bac0b3148cfa7416cccc2a9e9b5&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Fulfillment Plan - complete on start&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_0aea4bac0b3148cfa7416cccc2a9e9b5&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;template/&gt;&lt;when&gt;after&lt;/when&gt;&lt;/sys_script&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=0aea4bac0b3148cfa7416cccc2a9e9b5"/&gt;&lt;/record_update&gt;</payload><remote_update_set>4e58508ef0a740b89935ee3fedf56da8</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>c100957b0bf74231a6e88e5f86ad2f63</sys_id><table>sn_ind_tmt_orm_order</table><target_name>Fulfillment Plan - complete on start</target_name><type>Business Rule</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>global</application><category>customer</category><comments/><name>sys_hub_flow_76c44f8acf654e72b6dfbbf30b6795e0</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_hub_flow"&gt;&lt;sys_hub_flow action="INSERT_OR_UPDATE"&gt;&lt;access&gt;public&lt;/access&gt;&lt;acls/&gt;&lt;active&gt;true&lt;/active&gt;&lt;allow_high_security_roles&gt;false&lt;/allow_high_security_roles&gt;&lt;annotation/&gt;&lt;attributes&gt;browserActivatedIn=chrome,integrationActivatedIn=standalone,labelCacheCleanUpExecuted=true,timeFromCreateToActivate=519000,viewActivatedIn=naturalLanguage&lt;/attributes&gt;&lt;authored_on_release_version&gt;29000&lt;/authored_on_release_version&gt;&lt;callable_by_client_api&gt;false&lt;/callable_by_client_api&gt;&lt;category/&gt;&lt;copied_from/&gt;&lt;copied_from_name/&gt;&lt;description&gt;Builds a fulfillment plan of order tasks for the top order line it is given (OrderFulfillmentPlan.buildPlan). Called by Customer Order Task Policy row 900 for any product offering.&lt;/description&gt;&lt;display_name_after_preview/&gt;&lt;flow_priority&gt;MEDIUM&lt;/flow_priority&gt;&lt;generation_source/&gt;&lt;internal_name&gt;order_fulfillment_plan&lt;/internal_name&gt;&lt;label_cache&gt;[]&lt;/label_cache&gt;&lt;master_snapshot&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/master_snapshot&gt;&lt;master_snapshot_digest/&gt;&lt;name&gt;Order Fulfillment Plan&lt;/name&gt;&lt;natlang/&gt;&lt;outputs/&gt;&lt;pre_compiled&gt;false&lt;/pre_compiled&gt;&lt;remote_trigger_id/&gt;&lt;run_as&gt;user&lt;/run_as&gt;&lt;run_with_roles/&gt;&lt;sc_callable&gt;false&lt;/sc_callable&gt;&lt;show_draft_actions&gt;false&lt;/show_draft_actions&gt;&lt;show_triggered_flows&gt;false&lt;/show_triggered_flows&gt;&lt;status&gt;published&lt;/status&gt;&lt;substatus/&gt;&lt;sys_class_name&gt;sys_hub_flow&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Order Fulfillment Plan&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_hub_flow_76c44f8acf654e72b6dfbbf30b6795e0&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;type&gt;subflow&lt;/type&gt;&lt;updation_source/&gt;&lt;version&gt;2&lt;/version&gt;&lt;version_record/&gt;&lt;/sys_hub_flow&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_variable_value action="delete_multiple" query="document_key=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_hub_flow_stage action="delete_multiple" query="flow=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_flow_cat_variable_model action="delete_multiple" query="id=76c44f8acf654e72b6dfbbf30b6795e0^sys_idNOT IN7d84ebf5569d4cc59274cadb756a9b98"/&gt;&lt;sys_flow_cat_variable_model action="INSERT_OR_UPDATE"&gt;&lt;id&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/id&gt;&lt;name&gt;Order Fulfillment Plan&lt;/name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;7d84ebf5569d4cc59274cadb756a9b98&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_scope/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;/sys_flow_cat_variable_model&gt;&lt;sys_flow_cat_variable action="delete_multiple" query="flow_catalog_model=7d84ebf5569d4cc59274cadb756a9b98"/&gt;&lt;sys_hub_flow_input action="delete_multiple" query="model=76c44f8acf654e72b6dfbbf30b6795e0^sys_idNOT IN80dd01275a7f4bbca2144983ebdebf26"/&gt;&lt;sys_hub_flow_input action="INSERT_OR_UPDATE"&gt;&lt;active&gt;true&lt;/active&gt;&lt;array&gt;false&lt;/array&gt;&lt;array_denormalized&gt;false&lt;/array_denormalized&gt;&lt;attributes&gt;element_mapping_provider=com.glide.flow_design.action.data.FlowDesignVariableMapper,uiType=reference,uiTypeLabel=Reference,uiUniqueId=7c9f2ae5-d684-4b30-a46d-ef18b34f11ca&lt;/attributes&gt;&lt;audit&gt;false&lt;/audit&gt;&lt;calculation&gt;&lt;![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]&gt;&lt;/calculation&gt;&lt;choice/&gt;&lt;choice_field/&gt;&lt;choice_table&gt;sn_csm_om_order_line_item&lt;/choice_table&gt;&lt;column_label/&gt;&lt;comments/&gt;&lt;create_roles/&gt;&lt;default_value/&gt;&lt;defaultsort/&gt;&lt;delete_roles/&gt;&lt;dependent/&gt;&lt;dependent_on_field/&gt;&lt;display&gt;false&lt;/display&gt;&lt;dynamic_creation&gt;false&lt;/dynamic_creation&gt;&lt;dynamic_creation_script/&gt;&lt;dynamic_default_value/&gt;&lt;dynamic_ref_qual/&gt;&lt;element&gt;top_order_line_item&lt;/element&gt;&lt;element_reference&gt;false&lt;/element_reference&gt;&lt;foreign_database/&gt;&lt;formula/&gt;&lt;function_definition/&gt;&lt;function_field&gt;false&lt;/function_field&gt;&lt;help/&gt;&lt;hint/&gt;&lt;internal_type display_value="Reference"&gt;reference&lt;/internal_type&gt;&lt;label&gt;Top Order Line Item&lt;/label&gt;&lt;mandatory&gt;false&lt;/mandatory&gt;&lt;max_length&gt;32&lt;/max_length&gt;&lt;model display_value="Order Fulfillment Plan"&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/model&gt;&lt;model_id&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/model_id&gt;&lt;model_table&gt;sys_hub_flow&lt;/model_table&gt;&lt;name&gt;var__m_sys_hub_flow_input_76c44f8acf654e72b6dfbbf30b6795e0&lt;/name&gt;&lt;next_element/&gt;&lt;order&gt;1&lt;/order&gt;&lt;primary&gt;false&lt;/primary&gt;&lt;read_only&gt;false&lt;/read_only&gt;&lt;read_only_option/&gt;&lt;read_roles/&gt;&lt;reference display_value="" name="sn_csm_om_order_line_item"&gt;sn_csm_om_order_line_item&lt;/reference&gt;&lt;reference_cascade_rule/&gt;&lt;reference_floats&gt;false&lt;/reference_floats&gt;&lt;reference_key/&gt;&lt;reference_qual/&gt;&lt;reference_qual_condition/&gt;&lt;reference_type/&gt;&lt;sizeclass/&gt;&lt;spell_check&gt;false&lt;/spell_check&gt;&lt;staged&gt;false&lt;/staged&gt;&lt;sys_class_name&gt;sys_hub_flow_input&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;80dd01275a7f4bbca2144983ebdebf26&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_package/&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;table_reference&gt;false&lt;/table_reference&gt;&lt;text_index&gt;false&lt;/text_index&gt;&lt;unique&gt;false&lt;/unique&gt;&lt;use_dependent_field&gt;false&lt;/use_dependent_field&gt;&lt;use_dynamic_default&gt;false&lt;/use_dynamic_default&gt;&lt;use_reference_qualifier&gt;simple&lt;/use_reference_qualifier&gt;&lt;virtual&gt;false&lt;/virtual&gt;&lt;virtual_type&gt;script&lt;/virtual_type&gt;&lt;widget/&gt;&lt;write_roles/&gt;&lt;xml_view&gt;false&lt;/xml_view&gt;&lt;/sys_hub_flow_input&gt;&lt;sys_hub_action_input_action_instance action="delete_multiple" query="action_input=80dd01275a7f4bbca2144983ebdebf26"/&gt;&lt;sys_hub_flow_output action="delete_multiple" query="model=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_hub_alias_mapping action="delete_multiple" query="source_id=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_hub_trigger_instance_v2 action="delete_multiple" query="flow=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_hub_action_instance_v2 action="delete_multiple" query="flow=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_hub_sub_flow_instance_v2 action="delete_multiple" query="flow=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_hub_flow_logic_instance_v2 action="delete_multiple" query="flow=76c44f8acf654e72b6dfbbf30b6795e0^sys_idNOT INd43a160b4e5e485394de7a28710ac2fc"/&gt;&lt;sys_hub_flow_logic_instance_v2 action="INSERT_OR_UPDATE"&gt;&lt;attributes/&gt;&lt;block display_value=""&gt;c5bb67cd1f8a4b40bdf43f74086598ae&lt;/block&gt;&lt;comment/&gt;&lt;connected_to/&gt;&lt;decision_table/&gt;&lt;display_text/&gt;&lt;flow display_value="Order Fulfillment Plan"&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/flow&gt;&lt;flow_variables_assigned&gt;plan_results&lt;/flow_variables_assigned&gt;&lt;generation_source/&gt;&lt;logic_definition display_value="Set Flow Variables"&gt;4f787d1e0f9b0010ecf0cc52ff767ea0&lt;/logic_definition&gt;&lt;order&gt;1&lt;/order&gt;&lt;outputs_assigned/&gt;&lt;parent_ui_id/&gt;&lt;sys_class_name&gt;sys_hub_flow_logic_instance_v2&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;d43a160b4e5e485394de7a28710ac2fc&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;ui_id&gt;c00145b9-326b-4292-94c2-884368c5e8d0&lt;/ui_id&gt;&lt;updation_source/&gt;&lt;values&gt;H4sIANbfGWsC/5VRwUrEMBD9lZJTC6UseKunvQh6cAVXL+5S0mZaB6dJnSRbltJ/N+la1IvobfLemzczL5Mw3g3e2b3ZWoudFuXLMReoIxbqSaASpRC50LKHUA0kdcVgPQU+FydJHi6C5hVJMXw62IZxcNvG4SnwrSQL8zHqGWVN8E9vhTaQ5+e/TXPsYcVEOf30De/f1HHDxJkhOfjN5kolraqUdLKwvm7JjNUlmSIoKsMKuCLUUKGD/vqgYy+vnRrGpCNTSyp2UXnjqUWiHrR7CAulWVH7cMNSB7uiA/ek8d3DcmWa5cmSWhZ8GZxnndw97u4L6xh1h+055UiJeY65KmjQotH7GO7t+nuROIdwsfkOjYbf4i1f2PwBZxnSmgcCAAA=&lt;/values&gt;&lt;workflow_reference/&gt;&lt;/sys_hub_flow_logic_instance_v2&gt;&lt;sys_hub_pill_compound action="delete_multiple" query="attached_to=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_hub_flow_variable action="delete_multiple" query="model=76c44f8acf654e72b6dfbbf30b6795e0^sys_idNOT INf1608733010f461db37b5ba01c74af5d"/&gt;&lt;sys_hub_flow_variable action="INSERT_OR_UPDATE"&gt;&lt;active&gt;true&lt;/active&gt;&lt;array&gt;false&lt;/array&gt;&lt;array_denormalized&gt;false&lt;/array_denormalized&gt;&lt;attributes&gt;element_mapping_provider=com.glide.flow_design.action.data.FlowDesignVariableMapper,uiType=string,uiTypeLabel=String,uiUniqueId=9c769a55-c77a-41dc-a1ab-481b7b2ad736&lt;/attributes&gt;&lt;audit&gt;false&lt;/audit&gt;&lt;calculation&gt;&lt;![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]&gt;&lt;/calculation&gt;&lt;choice/&gt;&lt;choice_field/&gt;&lt;choice_table/&gt;&lt;column_label/&gt;&lt;comments/&gt;&lt;create_roles/&gt;&lt;default_value/&gt;&lt;defaultsort/&gt;&lt;delete_roles/&gt;&lt;dependent/&gt;&lt;dependent_on_field/&gt;&lt;display&gt;false&lt;/display&gt;&lt;dynamic_creation&gt;false&lt;/dynamic_creation&gt;&lt;dynamic_creation_script/&gt;&lt;dynamic_default_value/&gt;&lt;dynamic_ref_qual/&gt;&lt;element&gt;plan_results&lt;/element&gt;&lt;element_reference&gt;false&lt;/element_reference&gt;&lt;foreign_database/&gt;&lt;formula/&gt;&lt;function_definition/&gt;&lt;function_field&gt;false&lt;/function_field&gt;&lt;help/&gt;&lt;hint/&gt;&lt;internal_type display_value="String"&gt;string&lt;/internal_type&gt;&lt;label&gt;Plan Results&lt;/label&gt;&lt;mandatory&gt;false&lt;/mandatory&gt;&lt;max_length&gt;8000&lt;/max_length&gt;&lt;model display_value="Order Fulfillment Plan"&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/model&gt;&lt;model_id&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/model_id&gt;&lt;model_table&gt;sys_hub_flow&lt;/model_table&gt;&lt;name&gt;var__m_sys_hub_flow_variable_76c44f8acf654e72b6dfbbf30b6795e0&lt;/name&gt;&lt;next_element/&gt;&lt;order&gt;1&lt;/order&gt;&lt;primary&gt;false&lt;/primary&gt;&lt;read_only&gt;false&lt;/read_only&gt;&lt;read_only_option/&gt;&lt;read_roles/&gt;&lt;reference/&gt;&lt;reference_cascade_rule/&gt;&lt;reference_floats&gt;false&lt;/reference_floats&gt;&lt;reference_key/&gt;&lt;reference_qual/&gt;&lt;reference_qual_condition/&gt;&lt;reference_type/&gt;&lt;sizeclass/&gt;&lt;spell_check&gt;false&lt;/spell_check&gt;&lt;staged&gt;false&lt;/staged&gt;&lt;sys_class_name&gt;sys_hub_flow_variable&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;f1608733010f461db37b5ba01c74af5d&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_package/&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;table_reference&gt;false&lt;/table_reference&gt;&lt;text_index&gt;false&lt;/text_index&gt;&lt;unique&gt;false&lt;/unique&gt;&lt;use_dependent_field&gt;false&lt;/use_dependent_field&gt;&lt;use_dynamic_default&gt;false&lt;/use_dynamic_default&gt;&lt;use_reference_qualifier&gt;simple&lt;/use_reference_qualifier&gt;&lt;virtual&gt;false&lt;/virtual&gt;&lt;virtual_type&gt;script&lt;/virtual_type&gt;&lt;widget/&gt;&lt;write_roles/&gt;&lt;xml_view&gt;false&lt;/xml_view&gt;&lt;/sys_hub_flow_variable&gt;&lt;sys_documentation action="INSERT_OR_UPDATE"&gt;&lt;element&gt;plan_results&lt;/element&gt;&lt;help/&gt;&lt;hint/&gt;&lt;label&gt;Plan Results&lt;/label&gt;&lt;language&gt;en&lt;/language&gt;&lt;name&gt;var__m_sys_hub_flow_variable_76c44f8acf654e72b6dfbbf30b6795e0&lt;/name&gt;&lt;plural/&gt;&lt;sys_class_name&gt;sys_documentation&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;d4fbf207b94b45f599a36f254c3a1aa6&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;url/&gt;&lt;url_target/&gt;&lt;/sys_documentation&gt;&lt;sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_variable_76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_documentation action="INSERT_OR_UPDATE"&gt;&lt;element&gt;top_order_line_item&lt;/element&gt;&lt;help/&gt;&lt;hint/&gt;&lt;label&gt;Top Order Line Item&lt;/label&gt;&lt;language&gt;en&lt;/language&gt;&lt;name&gt;var__m_sys_hub_flow_input_76c44f8acf654e72b6dfbbf30b6795e0&lt;/name&gt;&lt;plural/&gt;&lt;sys_class_name&gt;sys_documentation&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;7ba978e6975b4e63be028d280c003e0e&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;url/&gt;&lt;url_target/&gt;&lt;/sys_documentation&gt;&lt;sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_input_76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_output_76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_hub_flow_snapshot action="INSERT_OR_UPDATE"&gt;&lt;access&gt;public&lt;/access&gt;&lt;acls/&gt;&lt;active&gt;true&lt;/active&gt;&lt;allow_high_security_roles&gt;false&lt;/allow_high_security_roles&gt;&lt;annotation/&gt;&lt;attributes&gt;browserActivatedIn=chrome,integrationActivatedIn=standalone,labelCacheCleanUpExecuted=true,viewActivatedIn=naturalLanguage&lt;/attributes&gt;&lt;authored_on_release_version&gt;29000&lt;/authored_on_release_version&gt;&lt;callable_by_client_api&gt;false&lt;/callable_by_client_api&gt;&lt;category/&gt;&lt;copied_from/&gt;&lt;copied_from_name/&gt;&lt;description/&gt;&lt;flow_priority&gt;MEDIUM&lt;/flow_priority&gt;&lt;internal_name&gt;order_fulfillment_plan&lt;/internal_name&gt;&lt;label_cache&gt;[]&lt;/label_cache&gt;&lt;master&gt;true&lt;/master&gt;&lt;name&gt;Order Fulfillment Plan&lt;/name&gt;&lt;natlang/&gt;&lt;outputs/&gt;&lt;parent_flow display_value="Order Fulfillment Plan"&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/parent_flow&gt;&lt;remote_trigger_id/&gt;&lt;run_as&gt;user&lt;/run_as&gt;&lt;run_with_roles/&gt;&lt;sc_callable&gt;false&lt;/sc_callable&gt;&lt;status&gt;published&lt;/status&gt;&lt;sys_class_name&gt;sys_hub_flow_snapshot&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_overrides/&gt;&lt;sys_package/&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;type&gt;subflow&lt;/type&gt;&lt;version&gt;2&lt;/version&gt;&lt;/sys_hub_flow_snapshot&gt;&lt;sys_translated_text action="delete_multiple" query="documentkey=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_variable_value action="delete_multiple" query="document_key=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_hub_flow_stage action="delete_multiple" query="flow=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_flow_cat_variable_model action="delete_multiple" query="id=e39c62e7ba7d4c3d90c1b526b8695c77^sys_idNOT IN05ddf6b0f0a144fdb6834c8efb76987d"/&gt;&lt;sys_flow_cat_variable_model action="INSERT_OR_UPDATE"&gt;&lt;id&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/id&gt;&lt;name&gt;Order Fulfillment Plan&lt;/name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;05ddf6b0f0a144fdb6834c8efb76987d&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_scope/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;/sys_flow_cat_variable_model&gt;&lt;sys_flow_cat_variable action="delete_multiple" query="flow_catalog_model=05ddf6b0f0a144fdb6834c8efb76987d"/&gt;&lt;sys_hub_flow_input action="delete_multiple" query="model=e39c62e7ba7d4c3d90c1b526b8695c77^sys_idNOT IN51ed27205d894af4a6fc29bf5a3ec463"/&gt;&lt;sys_hub_flow_input action="INSERT_OR_UPDATE"&gt;&lt;active&gt;true&lt;/active&gt;&lt;array&gt;false&lt;/array&gt;&lt;array_denormalized&gt;false&lt;/array_denormalized&gt;&lt;attributes&gt;element_mapping_provider=com.glide.flow_design.action.data.FlowDesignVariableMapper,uiType=reference,uiTypeLabel=Reference,uiUniqueId=7c9f2ae5-d684-4b30-a46d-ef18b34f11ca&lt;/attributes&gt;&lt;audit&gt;false&lt;/audit&gt;&lt;calculation&gt;&lt;![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]&gt;&lt;/calculation&gt;&lt;choice/&gt;&lt;choice_field/&gt;&lt;choice_table&gt;sn_csm_om_order_line_item&lt;/choice_table&gt;&lt;column_label/&gt;&lt;comments/&gt;&lt;create_roles/&gt;&lt;default_value/&gt;&lt;defaultsort/&gt;&lt;delete_roles/&gt;&lt;dependent/&gt;&lt;dependent_on_field/&gt;&lt;display&gt;false&lt;/display&gt;&lt;dynamic_creation&gt;false&lt;/dynamic_creation&gt;&lt;dynamic_creation_script/&gt;&lt;dynamic_default_value/&gt;&lt;dynamic_ref_qual/&gt;&lt;element&gt;top_order_line_item&lt;/element&gt;&lt;element_reference&gt;false&lt;/element_reference&gt;&lt;foreign_database/&gt;&lt;formula/&gt;&lt;function_definition/&gt;&lt;function_field&gt;false&lt;/function_field&gt;&lt;help/&gt;&lt;hint/&gt;&lt;internal_type display_value="Reference"&gt;reference&lt;/internal_type&gt;&lt;label&gt;Top Order Line Item&lt;/label&gt;&lt;mandatory&gt;false&lt;/mandatory&gt;&lt;max_length&gt;32&lt;/max_length&gt;&lt;model display_value="Order Fulfillment Plan"&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/model&gt;&lt;model_id&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/model_id&gt;&lt;model_table&gt;sys_hub_flow_snapshot&lt;/model_table&gt;&lt;name&gt;var__m_sys_hub_flow_input_e39c62e7ba7d4c3d90c1b526b8695c77&lt;/name&gt;&lt;next_element/&gt;&lt;order&gt;1&lt;/order&gt;&lt;primary&gt;false&lt;/primary&gt;&lt;read_only&gt;false&lt;/read_only&gt;&lt;read_only_option/&gt;&lt;read_roles/&gt;&lt;reference display_value="" name="sn_csm_om_order_line_item"&gt;sn_csm_om_order_line_item&lt;/reference&gt;&lt;reference_cascade_rule/&gt;&lt;reference_floats&gt;false&lt;/reference_floats&gt;&lt;reference_key/&gt;&lt;reference_qual/&gt;&lt;reference_qual_condition/&gt;&lt;reference_type/&gt;&lt;sizeclass/&gt;&lt;spell_check&gt;false&lt;/spell_check&gt;&lt;staged&gt;false&lt;/staged&gt;&lt;sys_class_name&gt;sys_hub_flow_input&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;51ed27205d894af4a6fc29bf5a3ec463&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_package/&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;table_reference&gt;false&lt;/table_reference&gt;&lt;text_index&gt;false&lt;/text_index&gt;&lt;unique&gt;false&lt;/unique&gt;&lt;use_dependent_field&gt;false&lt;/use_dependent_field&gt;&lt;use_dynamic_default&gt;false&lt;/use_dynamic_default&gt;&lt;use_reference_qualifier&gt;simple&lt;/use_reference_qualifier&gt;&lt;virtual&gt;false&lt;/virtual&gt;&lt;virtual_type&gt;script&lt;/virtual_type&gt;&lt;widget/&gt;&lt;write_roles/&gt;&lt;xml_view&gt;false&lt;/xml_view&gt;&lt;/sys_hub_flow_input&gt;&lt;sys_hub_action_input_action_instance action="delete_multiple" query="action_input=51ed27205d894af4a6fc29bf5a3ec463"/&gt;&lt;sys_hub_flow_output action="delete_multiple" query="model=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_hub_alias_mapping action="delete_multiple" query="source_id=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_hub_trigger_instance_v2 action="delete_multiple" query="flow=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_hub_action_instance_v2 action="delete_multiple" query="flow=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_hub_sub_flow_instance_v2 action="delete_multiple" query="flow=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_hub_flow_logic_instance_v2 action="delete_multiple" query="flow=e39c62e7ba7d4c3d90c1b526b8695c77^sys_idNOT INb48e046b31d84ae29e9b0d6cf46ebfea"/&gt;&lt;sys_hub_flow_logic_instance_v2 action="INSERT_OR_UPDATE"&gt;&lt;attributes/&gt;&lt;block display_value=""&gt;c5bb67cd1f8a4b40bdf43f74086598ae&lt;/block&gt;&lt;comment/&gt;&lt;connected_to/&gt;&lt;decision_table/&gt;&lt;display_text/&gt;&lt;flow display_value="Order Fulfillment Plan"&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/flow&gt;&lt;flow_variables_assigned&gt;plan_results&lt;/flow_variables_assigned&gt;&lt;generation_source/&gt;&lt;logic_definition display_value="Set Flow Variables"&gt;4f787d1e0f9b0010ecf0cc52ff767ea0&lt;/logic_definition&gt;&lt;order&gt;1&lt;/order&gt;&lt;outputs_assigned/&gt;&lt;parent_ui_id/&gt;&lt;sys_class_name&gt;sys_hub_flow_logic_instance_v2&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;b48e046b31d84ae29e9b0d6cf46ebfea&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_scope/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;ui_id&gt;c00145b9-326b-4292-94c2-884368c5e8d0&lt;/ui_id&gt;&lt;updation_source/&gt;&lt;values&gt;H4sIANbfGWsC/+1W207cMBD9lchPIGWjpHsJ0CcEQqJq2apQXgqKJrazWHXs4AvLdrX/3nGc3aW06hfsW3zm4jNnZqysifau887e6XNrxUKRsx+PKREqYPi9JoKRM0JSoqDl+NVJUJXh1ku0p+QFpOfRgQmLxtX9HqFPQjLDh5wdGEzhuCFn63em/o6mmOUn5XicF3kzmRWsHpf1tIa8oOUEminDhBJqLtH1K5JIvu1I/JuaW3UBtc4ItRjOn4cEt1tQGxYIFSnhr44rxpFJA9LylLSgGDhtVjvEcGBzJffAk1AultrCqxW/8L6TPM+DZ8OxOjoIsTtWg0gRbi7BAVLx1Hmz00wLym3UhfEGsJqLt1h0mHdOaBVDHNRyG62lb9VN1IPsErzpibdIgneh1MB9KKS5fdLLb1uWV0L1qgxGqSnI3Qkcald7F/isiRd372SOyF9Cc8lbvLFqoesQqTqjX0R/C5Jus4XEQ9ZIvUR2YQ4zoKHCDFsA2RXilz18D0aEcr9gGgwO131X4tnz6zBCp7ScncJ0OqJlCaNJwegICqhHk5OiLusPwMrxjGxSYlf2QoK1e6GwQ9WzD2VG2QaBqqhxCKFGdO4cSb1gCPaMb7Egwx+jh+f/eePOmMTpLnnweT5mScOqvkjr677+uHsZelT9dFZSKF4Jx9uPDyrEmm2k4stkIXUNMpsHzysvGyFl0DlsyNFxVntcs/4b02UL7qJY/TwcHadJ39NjzGs4jqBKPt3Ob7LYStGsjkwwkc1m8xg2PSp/eBUOr8LhVTi8CvFVYJwKix25C/Jfb/8agmGF+yfoW2ipzc9Qyx7b/AbRn/c+fwgAAA==&lt;/values&gt;&lt;workflow_reference/&gt;&lt;/sys_hub_flow_logic_instance_v2&gt;&lt;sys_hub_pill_compound action="delete_multiple" query="attached_to=e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_hub_flow_variable action="delete_multiple" query="model=e39c62e7ba7d4c3d90c1b526b8695c77^sys_idNOT IN94c64edc51b246ab8d1f3c7b4752699f"/&gt;&lt;sys_hub_flow_variable action="INSERT_OR_UPDATE"&gt;&lt;active&gt;true&lt;/active&gt;&lt;array&gt;false&lt;/array&gt;&lt;array_denormalized&gt;false&lt;/array_denormalized&gt;&lt;attributes&gt;element_mapping_provider=com.glide.flow_design.action.data.FlowDesignVariableMapper,uiType=string,uiTypeLabel=String,uiUniqueId=9c769a55-c77a-41dc-a1ab-481b7b2ad736&lt;/attributes&gt;&lt;audit&gt;false&lt;/audit&gt;&lt;calculation&gt;&lt;![CDATA[(function calculatedFieldValue(current) {
+
+	// Add your code here
+	return '';  // return the calculated value
+
+})(current);]]&gt;&lt;/calculation&gt;&lt;choice/&gt;&lt;choice_field/&gt;&lt;choice_table/&gt;&lt;column_label/&gt;&lt;comments/&gt;&lt;create_roles/&gt;&lt;default_value/&gt;&lt;defaultsort/&gt;&lt;delete_roles/&gt;&lt;dependent/&gt;&lt;dependent_on_field/&gt;&lt;display&gt;false&lt;/display&gt;&lt;dynamic_creation&gt;false&lt;/dynamic_creation&gt;&lt;dynamic_creation_script/&gt;&lt;dynamic_default_value/&gt;&lt;dynamic_ref_qual/&gt;&lt;element&gt;plan_results&lt;/element&gt;&lt;element_reference&gt;false&lt;/element_reference&gt;&lt;foreign_database/&gt;&lt;formula/&gt;&lt;function_definition/&gt;&lt;function_field&gt;false&lt;/function_field&gt;&lt;help/&gt;&lt;hint/&gt;&lt;internal_type display_value="String"&gt;string&lt;/internal_type&gt;&lt;label&gt;Plan Results&lt;/label&gt;&lt;mandatory&gt;false&lt;/mandatory&gt;&lt;max_length&gt;8000&lt;/max_length&gt;&lt;model display_value="Order Fulfillment Plan"&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/model&gt;&lt;model_id&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/model_id&gt;&lt;model_table&gt;sys_hub_flow_snapshot&lt;/model_table&gt;&lt;name&gt;var__m_sys_hub_flow_variable_e39c62e7ba7d4c3d90c1b526b8695c77&lt;/name&gt;&lt;next_element/&gt;&lt;order&gt;1&lt;/order&gt;&lt;primary&gt;false&lt;/primary&gt;&lt;read_only&gt;false&lt;/read_only&gt;&lt;read_only_option/&gt;&lt;read_roles/&gt;&lt;reference/&gt;&lt;reference_cascade_rule/&gt;&lt;reference_floats&gt;false&lt;/reference_floats&gt;&lt;reference_key/&gt;&lt;reference_qual/&gt;&lt;reference_qual_condition/&gt;&lt;reference_type/&gt;&lt;sizeclass/&gt;&lt;spell_check&gt;false&lt;/spell_check&gt;&lt;staged&gt;false&lt;/staged&gt;&lt;sys_class_name&gt;sys_hub_flow_variable&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;94c64edc51b246ab8d1f3c7b4752699f&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_package/&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;table_reference&gt;false&lt;/table_reference&gt;&lt;text_index&gt;false&lt;/text_index&gt;&lt;unique&gt;false&lt;/unique&gt;&lt;use_dependent_field&gt;false&lt;/use_dependent_field&gt;&lt;use_dynamic_default&gt;false&lt;/use_dynamic_default&gt;&lt;use_reference_qualifier&gt;simple&lt;/use_reference_qualifier&gt;&lt;virtual&gt;false&lt;/virtual&gt;&lt;virtual_type&gt;script&lt;/virtual_type&gt;&lt;widget/&gt;&lt;write_roles/&gt;&lt;xml_view&gt;false&lt;/xml_view&gt;&lt;/sys_hub_flow_variable&gt;&lt;sys_documentation action="INSERT_OR_UPDATE"&gt;&lt;element&gt;plan_results&lt;/element&gt;&lt;help/&gt;&lt;hint/&gt;&lt;label&gt;Plan Results&lt;/label&gt;&lt;language&gt;en&lt;/language&gt;&lt;name&gt;var__m_sys_hub_flow_variable_e39c62e7ba7d4c3d90c1b526b8695c77&lt;/name&gt;&lt;plural/&gt;&lt;sys_class_name&gt;sys_documentation&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;386a7108ea9f417c958d4026bac1bdfd&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;url/&gt;&lt;url_target/&gt;&lt;/sys_documentation&gt;&lt;sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_variable_e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_documentation action="INSERT_OR_UPDATE"&gt;&lt;element&gt;top_order_line_item&lt;/element&gt;&lt;help/&gt;&lt;hint/&gt;&lt;label&gt;Top Order Line Item&lt;/label&gt;&lt;language&gt;en&lt;/language&gt;&lt;name&gt;var__m_sys_hub_flow_input_e39c62e7ba7d4c3d90c1b526b8695c77&lt;/name&gt;&lt;plural/&gt;&lt;sys_class_name&gt;sys_documentation&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;2d856fda04ad459cb5e75e87a1d7de94&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name/&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;url/&gt;&lt;url_target/&gt;&lt;/sys_documentation&gt;&lt;sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_input_e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_choice action="delete_multiple" query="name=var__m_sys_hub_flow_output_e39c62e7ba7d4c3d90c1b526b8695c77"/&gt;&lt;sys_hub_flow action="UPDATE"&gt;&lt;sys_id&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/sys_id&gt;&lt;latest_snapshot&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/latest_snapshot&gt;&lt;compiler_build/&gt;&lt;version_record/&gt;&lt;/sys_hub_flow&gt;&lt;sys_flow_trigger_plan action="delete_multiple" query="plan_id=76c44f8acf654e72b6dfbbf30b6795e0"/&gt;&lt;sys_flow_subflow_plan action="delete_multiple" query="plan_id=76c44f8acf654e72b6dfbbf30b6795e0^sys_idNOT INa22821e7da744959b31ce8105f2fe30e"/&gt;&lt;sys_flow_subflow_plan action="INSERT_OR_UPDATE"&gt;&lt;plan&gt;com.snc.process_flow.engine.ProcessPlan@cdd361&lt;/plan&gt;&lt;plan_id display_value="Order Fulfillment Plan"&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/plan_id&gt;&lt;snapshot&gt;e39c62e7ba7d4c3d90c1b526b8695c77&lt;/snapshot&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;a22821e7da744959b31ce8105f2fe30e&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_overrides/&gt;&lt;sys_scope/&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;/sys_flow_subflow_plan&gt;&lt;/record_update&gt;</payload><remote_update_set>4e58508ef0a740b89935ee3fedf56da8</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>bee8f8c5b6164aa680ab8edd23443f78</sys_id><table></table><target_name>Order Fulfillment Plan</target_name><type>Flow</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>3c58f5d55b0310102dff5e92dc81c711</application><category>customer</category><comments/><name>sys_decision_multi_result_702881ce8bee49a3ac58931d9d18afc4</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_decision_multi_result"&gt;&lt;sys_decision_multi_result action="INSERT_OR_UPDATE"&gt;&lt;decision_table display_value="Customer Order Task Policy"&gt;297c43143f180310358b8a5d001f8bf4&lt;/decision_table&gt;&lt;label&gt;Flow: Order Fulfillment Plan&lt;/label&gt;&lt;result_elements/&gt;&lt;sys_class_name&gt;sys_decision_multi_result&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;702881ce8bee49a3ac58931d9d18afc4&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Flow: Order Fulfillment Plan&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Order Management" source="sn_ind_tmt_orm"&gt;3c58f5d55b0310102dff5e92dc81c711&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Order Management"&gt;3c58f5d55b0310102dff5e92dc81c711&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_decision_multi_result_702881ce8bee49a3ac58931d9d18afc4&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;/sys_decision_multi_result&gt;&lt;sys_variable_value action="delete_multiple" query="document_key=702881ce8bee49a3ac58931d9d18afc4"/&gt;&lt;sys_variable_value action="INSERT_OR_UPDATE"&gt;&lt;document&gt;sys_decision_multi_result&lt;/document&gt;&lt;document_key&gt;702881ce8bee49a3ac58931d9d18afc4&lt;/document_key&gt;&lt;order&gt;100&lt;/order&gt;&lt;sys_class_name&gt;sys_variable_value&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;73a7278226fa428da6f89457c13d1d2b&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;value&gt;76c44f8acf654e72b6dfbbf30b6795e0&lt;/value&gt;&lt;variable display_value="Flow"&gt;133f8f583f180310358b8a5d001f8bcd&lt;/variable&gt;&lt;/sys_variable_value&gt;&lt;/record_update&gt;</payload><remote_update_set>8c9cc666b7ab45bfbb63d94e2cf750ec</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>fcb30bc54309426cbc2704bd35876fb8</sys_id><table></table><target_name>Flow: Order Fulfillment Plan</target_name><type>Decision Table Multiple Result</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>3c58f5d55b0310102dff5e92dc81c711</application><category>customer</category><comments/><name>sys_decision_question_badd8bed9fe64c0f9c12ab3d622e4120</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_decision_question"&gt;&lt;sys_decision_question action="INSERT_OR_UPDATE"&gt;&lt;active&gt;true&lt;/active&gt;&lt;answer&gt;702881ce8bee49a3ac58931d9d18afc4&lt;/answer&gt;&lt;condition table="var__m_sys_decision_input_297c43143f180310358b8a5d001f8bf4"&gt;top_order_line_item.actionINadd^EQ&lt;item display_value="Add" endquery="false" field="top_order_line_item.action" goto="false" newquery="false" operator="IN" or="false" value="add"/&gt;&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;&lt;/condition&gt;&lt;decision_table display_value="Customer Order Task Policy"&gt;297c43143f180310358b8a5d001f8bf4&lt;/decision_table&gt;&lt;default_answer&gt;false&lt;/default_answer&gt;&lt;input_table&gt;var__m_sys_decision_input_297c43143f180310358b8a5d001f8bf4&lt;/input_table&gt;&lt;label&gt;Customer Order Task Policy_900&lt;/label&gt;&lt;marked_for_deletion&gt;false&lt;/marked_for_deletion&gt;&lt;order&gt;900&lt;/order&gt;&lt;sys_class_name&gt;sys_decision_question&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_domain&gt;global&lt;/sys_domain&gt;&lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;&lt;sys_id&gt;badd8bed9fe64c0f9c12ab3d622e4120&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Customer Order Task Policy_900&lt;/sys_name&gt;&lt;sys_overrides/&gt;&lt;sys_package display_value="Order Management" source="sn_ind_tmt_orm"&gt;3c58f5d55b0310102dff5e92dc81c711&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Order Management"&gt;3c58f5d55b0310102dff5e92dc81c711&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_decision_question_badd8bed9fe64c0f9c12ab3d622e4120&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;/sys_decision_question&gt;&lt;/record_update&gt;</payload><remote_update_set>8c9cc666b7ab45bfbb63d94e2cf750ec</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>6873b8c30e0442eb9d15e4a0d80882e2</sys_id><table></table><target_name>Customer Order Task Policy_900</target_name><type>Decision</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application>3c58f5d55b0310102dff5e92dc81c711</application><category>customer</category><comments/><name>sys_metadata_link_e849fd46ffa9419b97900af0eff9d8eb</name><payload>&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update table="sys_metadata_link"&gt;&lt;sys_metadata_link action="INSERT_OR_UPDATE"&gt;&lt;directory&gt;update&lt;/directory&gt;&lt;documentkey&gt;badd8bed9fe64c0f9c12ab3d622e4120&lt;/documentkey&gt;&lt;payload&gt;&lt;![CDATA[&lt;?xml version="1.0" encoding="UTF-8"?&gt;&lt;record_update sys_domain="global" table="sys_decision_question"&gt;
+    &lt;sys_decision_question action="INSERT_OR_UPDATE"&gt;
+        &lt;active&gt;true&lt;/active&gt;
+        &lt;answer&gt;702881ce8bee49a3ac58931d9d18afc4&lt;/answer&gt;
+        &lt;condition table="var__m_sys_decision_input_297c43143f180310358b8a5d001f8bf4"&gt;top_order_line_item.actionINadd^EQ&lt;item display_value="Add" endquery="false" field="top_order_line_item.action" goto="false" newquery="false" operator="IN" or="false" value="add"/&gt;&lt;item endquery="true" field="" goto="false" newquery="false" operator="=" or="false" value=""/&gt;&lt;/condition&gt;
+        &lt;decision_table display_value="Customer Order Task Policy"&gt;297c43143f180310358b8a5d001f8bf4&lt;/decision_table&gt;
+        &lt;default_answer&gt;false&lt;/default_answer&gt;
+        &lt;input_table&gt;var__m_sys_decision_input_297c43143f180310358b8a5d001f8bf4&lt;/input_table&gt;
+        &lt;label&gt;Customer Order Task Policy_900&lt;/label&gt;
+        &lt;marked_for_deletion&gt;false&lt;/marked_for_deletion&gt;
+        &lt;order&gt;900&lt;/order&gt;
+        &lt;sys_class_name&gt;sys_decision_question&lt;/sys_class_name&gt;
+        &lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;
+        &lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;
+        &lt;sys_domain&gt;global&lt;/sys_domain&gt;
+        &lt;sys_domain_path&gt;/&lt;/sys_domain_path&gt;
+        &lt;sys_id&gt;badd8bed9fe64c0f9c12ab3d622e4120&lt;/sys_id&gt;
+        &lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;
+        &lt;sys_name&gt;Customer Order Task Policy_900&lt;/sys_name&gt;
+        &lt;sys_overrides/&gt;
+        &lt;sys_package display_value="Order Management" source="sn_ind_tmt_orm"&gt;3c58f5d55b0310102dff5e92dc81c711&lt;/sys_package&gt;
+        &lt;sys_policy/&gt;
+        &lt;sys_scope display_value="Order Management"&gt;3c58f5d55b0310102dff5e92dc81c711&lt;/sys_scope&gt;
+        &lt;sys_update_name&gt;sys_decision_question_badd8bed9fe64c0f9c12ab3d622e4120&lt;/sys_update_name&gt;
+        &lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;
+        &lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;
+    &lt;/sys_decision_question&gt;
+&lt;/record_update&gt;
+]]&gt;&lt;/payload&gt;&lt;sys_class_name&gt;sys_metadata_link&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-09 12:00:00&lt;/sys_created_on&gt;&lt;sys_id&gt;e849fd46ffa9419b97900af0eff9d8eb&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;Customer Order Task Policy_900&lt;/sys_name&gt;&lt;sys_package display_value="Order Management" source="sn_ind_tmt_orm"&gt;3c58f5d55b0310102dff5e92dc81c711&lt;/sys_package&gt;&lt;sys_policy/&gt;&lt;sys_scope display_value="Order Management"&gt;3c58f5d55b0310102dff5e92dc81c711&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_metadata_link_e849fd46ffa9419b97900af0eff9d8eb&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-09 12:00:00&lt;/sys_updated_on&gt;&lt;tablename&gt;sys_decision_question&lt;/tablename&gt;&lt;/sys_metadata_link&gt;&lt;/record_update&gt;</payload><remote_update_set>8c9cc666b7ab45bfbb63d94e2cf750ec</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_id>b6cb06b471874c32b23b7ff60f6592ad</sys_id><table></table><target_name>Customer Order Task Policy_900</target_name><type>Metadata Snapshot</type><update_domain>global</update_domain><update_set/><view/></sys_update_xml>
+</unload>
