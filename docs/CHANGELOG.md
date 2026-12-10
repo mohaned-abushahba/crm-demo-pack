@@ -44,6 +44,27 @@ File: update-sets/UPDATE-037-engineer-to-order-custom-sku-pricing.xml; seed/data
 
 ---
 
+## UPDATE-036-order-fulfillment-plan-tasks (2026-12-09)
+Domain: Sales CRM
+Instance: opmsalescrmstage (generic rebuild; replaces the 2026-12-08 Helix / Data Storage capture from democrmfalectriau162786)
+What: Submitting any customer order with a top order line of action Add creates a fulfillment plan as Order Tasks, built from the order's own lines. No product offering, catalog, user or group is hard-coded, and tasks are left unassigned.
+- Header lane, once per order: Validate Order → Confirm Fulfillment Plan → Initiate Customer Onboarding / Monitor Fulfillment → Validate Completion and Complete Order.
+- Per top line: `<Offering> · Validate Line Configuration`; then for each direct child line `<Child> · Prepare and Validate` → `Ship and Install` (goods specification) or `Provision and Deliver` → `Verify and Complete`; then `<Offering> · Confirm Delivery and Complete Lines`. A top line with no child lines gets one lane itself. Descriptions list the line tree with quantities and characteristic values.
+- Tasks start Draft and open when their predecessors close. Planned dates follow the OOB 8-5 weekdays schedule and re-forecast as tasks close; predecessor links draw the Order timeline. Monitor Fulfillment closes itself when every product task is done.
+- When no task on the order is active any more (the OOB header tasks included), the order lines and the order complete. Only orders that carry a plan (`correlation_id` `OFP:*`) are touched.
+Records (10): [Global] script include `OrderFulfillmentPlan`; subflow `Order Fulfillment Plan` (published); BRs `Fulfillment Plan - task progression`, `- actual dates`, `- keep timeline dates`, `- auto-complete order` (after, on order task), `- complete on start` (after, on order). [Order Management] `Customer Order Task Policy` row _900 (`top_order_line_item.actionINadd`), its multi-result and metadata snapshot.
+Why: the earlier capture only worked for two product offerings and looked up 9 users and 6 groups that are not in the seed.
+Design notes, from testing on stage:
+- The policy starts one subflow per top line, in parallel. Only the lowest-numbered Add top line builds, and it builds the whole order; the others skip. A lock (`GlideMutex`) did not stop the parallel runs from duplicating the header lane.
+- Completion is synchronous. The platform moves the order out of Submitted, and its lines from Draft to New, only after its own header tasks close; a completion made before that is overwritten. So completion waits for that step, and BR `- complete on start` retries when the order leaves Submitted.
+- Open means `active`, the test the OOB rule "Validate Order Line Items Complete" uses. A Resolved task is still active: it opens its successors, but the order completes only once it is closed.
+Dependencies: OOB only. Request definition "Top Order Line Item", task relation type "Predecessor of", schedule "8-5 weekdays", and the decision table from UPDATE-012.
+Tested on opmsalescrmstage 2026-12-09, orders submitted from the order form: ORD0001048 and ORD0001050 (OOB header tasks closed first), ORD0001051 (closed last), ORD0001049 (a Resolved task closed late). Each got 23 plan tasks, with no duplicates, no assignees and 25 links; 8 rounds of closing tasks; Monitor closed itself; all 10 lines and the order completed. ORD0001047 was used while debugging and completed through the same code.
+Not tested: an import into a fresh instance. The stage records were edited in place, so their `sys_update_xml` rows sit in stage's current update set; the file here is what gets deployed. Goods detection reads the specification's `specification_type`; on stage the Hardware bundle has none, so it gets "Provision and Deliver".
+File: update-sets/UPDATE-036-order-fulfillment-plan-tasks.xml
+
+---
+
 ## UPDATE-035-solana-conglomerate-quote-template (2026-12-08)
 Domain: Sales CRM
 Instance: opmsalescrmstage
