@@ -1,0 +1,1398 @@
+<?xml version="1.0" encoding="UTF-8"?><unload unload_date="2026-12-10 23:04:57">
+<sys_remote_update_set action="INSERT_OR_UPDATE">
+<application display_value="Global">global</application>
+<description>Account Discount Advisor AI agent and its Account Discount Workflow (agentic workflow), captured from krupacrm. Includes the agent, its 2 script tools (Get Quote Discount Summary, Find Account Discount Opportunities) and tool links, agent config, versions, skill metadata, data-access role configuration and mappings for agent and workflow, team, team member, use case, use case config override, and the Account Discount Advisor UI action on Quote (sn_quote_mgmt_core_quote).</description>
+<is_default>false</is_default>
+<name>UPDATE-039-account-discount-advisor</name>
+<origin_sys_id>5015578e2f0d9fd09154938e8ea4e36e</origin_sys_id>
+<release_date/>
+<remote_base_update_set/>
+<remote_parent_id/>
+<remote_sys_id>5015578e2f0d9fd09154938e8ea4e36e</remote_sys_id>
+<state>loaded</state>
+<sys_id>5015578e2f0d9fd09154938e8ea4e36e</sys_id>
+<update_set/>
+<update_source_id/>
+<update_source_instance_id/>
+</sys_remote_update_set>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_tool_55a52e8b2f1813109154938e8ea4e387</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_tool"><sn_aia_tool action="INSERT_OR_UPDATE"><active>true</active><description>Reads a quote and returns its account, header discount, root product offering(s), and every quote line (product, parent, quantity, term, list/unit price, and the discounts already applied to each line).</description><input_schema>[{"name":"quote_number","description":"The quote number to read (e.g., QT0001788)","mandatory":true}]</input_schema><name>Get Quote Discount Summary</name><record_type>custom</record_type><script><![CDATA[(function(inputs) {
+    var quoteNumber = (inputs.quote_number || '').replace(/\s*V\d+$/i, '').trim();
+    if (!quoteNumber) {
+        return { result: 'Error: quote_number is required (e.g., QT0001788)' };
+    }
+
+    var qGr = new GlideRecordSecure('sn_quote_mgmt_core_quote');
+    qGr.addQuery('number', quoteNumber);
+    qGr.orderByDesc('version');
+    qGr.setLimit(1);
+    qGr.query();
+    if (!qGr.next()) {
+        return { result: 'Quote ' + quoteNumber + ' not found.' };
+    }
+
+    var quoteSysId = qGr.getUniqueValue();
+    var account = qGr.getDisplayValue('account');
+    var state = qGr.getDisplayValue('state');
+    var headerPct = parseFloat(qGr.getValue('discount_percentage')) || 0;
+
+    var lines = [];
+    var byId = {};
+    var liGr = new GlideRecordSecure('sn_quote_mgmt_core_quote_line_item');
+    liGr.addQuery('quote', quoteSysId);
+    liGr.orderBy('number');
+    liGr.query();
+    while (liGr.next()) {
+        var id = liGr.getUniqueValue();
+        var top = liGr.getValue('top_line_item');
+        var l = {
+            id: id,
+            name: liGr.getDisplayValue('product_offering') || 'Unnamed Product',
+            isRoot: (!top || top == id),
+            parentId: liGr.getValue('parent_line_item') || '',
+            qty: parseFloat(liGr.getValue('quantity')) || 0,
+            term: liGr.getValue('term_month') || '',
+            listPrice: parseFloat(liGr.getValue('list_price')) || 0,
+            price: parseFloat(liGr.getValue('unit_price')) || 0,
+            discounts: []
+        };
+        lines.push(l);
+        byId[id] = l;
+    }
+
+    // Discounts applied per line (join through the line item; AUTO rows often have no quote value)
+    var headerSeen = {};
+    var aGr = new GlideRecordSecure('sn_quote_mgmt_core_pricing_adjustment');
+    aGr.addQuery('quote_line_item.quote', quoteSysId);
+    aGr.query();
+    while (aGr.next()) {
+        var typeName = aGr.getDisplayValue('adjustment_type') || '';
+        if (typeName.toLowerCase().indexOf('markdown') < 0) continue;
+        var val = parseFloat(aGr.getValue('adjustment_value')) || 0;
+        if (val <= 0) continue;
+        var cond = aGr.getValue('rule_condition') || '';
+        var step = aGr.getDisplayValue('pricing_plan_step') || '';
+        var src = aGr.getValue('manual_adjustment_source') || '';
+        var cat = 'Other';
+        if (src == 'HEADER') cat = 'Header';
+        else if (cond.indexOf('u_quantity') >= 0) cat = 'Volume';
+        else if (step.indexOf('Attribute') >= 0) cat = 'Attribute';
+        else if (src == 'LINE' && aGr.getValue('adjustment_source') == 'MANUAL') cat = 'Manual line';
+        var valTxt = (typeName.indexOf('%') >= 0) ? (val + '%') : ('$' + val.toFixed(2));
+        var nm = aGr.getValue('name') || typeName;
+        var txt = cat + ': ' + nm + ' ' + valTxt;
+        var ln = byId[aGr.getValue('quote_line_item')];
+        if (ln && ln.discounts.indexOf(txt) < 0) ln.discounts.push(txt);
+        if (cat == 'Header') headerSeen[typeName + ' ' + valTxt] = true;
+    }
+
+    var headerTxt = headerPct > 0 ? (headerPct + '% (Markdown %)') : '';
+    if (!headerTxt) {
+        var hk = Object.keys(headerSeen);
+        headerTxt = hk.length ? hk.join(', ') : 'None';
+    }
+
+    var roots = [];
+    for (var i = 0; i < lines.length; i++) {
+        if (lines[i].isRoot && roots.indexOf(lines[i].name) < 0) roots.push(lines[i].name);
+    }
+
+    var out = [];
+    out.push('Quote ' + quoteNumber + ' Discount Summary');
+    out.push('');
+    out.push('- Account: ' + account);
+    out.push('- State: ' + state);
+    out.push('- Header discount: ' + headerTxt);
+    out.push('- Root product offering(s): ' + (roots.length ? roots.join(', ') : 'None'));
+    out.push('');
+    out.push('Quote Lines (' + lines.length + '):');
+    out.push('');
+    for (var k = 0; k < lines.length; k++) {
+        var x = lines[k];
+        var parentName = x.parentId && byId[x.parentId] ? byId[x.parentId].name : '';
+        out.push('- ' + x.name +
+            (x.isRoot ? ' [ROOT]' : (parentName ? ' (under ' + parentName + ')' : '')) +
+            ' | Qty ' + x.qty +
+            ' | Term ' + (x.term || 'n/a') + ' months' +
+            ' | List price $' + x.listPrice.toFixed(2) +
+            ' | Unit price $' + x.price.toFixed(2) +
+            ' | Discounts: ' + (x.discounts.length ? x.discounts.join('; ') : 'None'));
+    }
+
+    return { result: out.join('\n') };
+})(inputs);]]]]><![CDATA[></script><sys_class_name>sn_aia_tool</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:24:37</sys_created_on><sys_domain>global</sys_domain><sys_id>55a52e8b2f1813109154938e8ea4e387</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Get Quote Discount Summary</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_tool_55a52e8b2f1813109154938e8ea4e387</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:24:37</sys_updated_on><target_document/><target_document_table/><type>script</type></sn_aia_tool></record_update>]]></payload>
+<payload_hash>207053437</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:24:37</sys_created_on>
+<sys_id>d415578e2f0d9fd09154938e8ea4e36e</sys_id>
+<sys_recorded_at>1a1b1763a870000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:24:37</sys_updated_on>
+<table/>
+<target_name>Get Quote Discount Summary</target_name>
+<type>Tool</type>
+<update_domain>global</update_domain>
+<update_guid>15a56e8b80181310aa1bc39ce659fd94</update_guid>
+<update_guid_history>15a56e8b80181310aa1bc39ce659fd94:207053437</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_tool_04c52ecb2fdc1310884af62bcfa4e3e1</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_tool"><sn_aia_tool action="INSERT_OR_UPDATE"><active>true</active><description>Compares a quote to recent other quotes and orders on the same account, finds discounts (header, volume, attribute, manual line and other markdowns) that were commonly applied there but are not on this quote, and returns their typical value, product, tier and source records.</description><input_schema>[{"name":"quote_number","description":"The quote number to analyze (e.g., QT0001788)","mandatory":true},{"name":"sample_size","description":"How many prior quotes and how many prior orders to sample (default 10 each)","mandatory":false},{"name":"min_frequency_pct","description":"Minimum percent of sampled quotes/orders a discount must appear in (default 10)","mandatory":false}]</input_schema><name>Find Account Discount Opportunities</name><record_type>custom</record_type><script><![CDATA[(function(inputs) {
+    var quoteNumber = (inputs.quote_number || '').replace(/\s*V\d+$/i, '').trim();
+    var sampleSize = parseInt(inputs.sample_size, 10) || 10;
+    var minPct = parseFloat(inputs.min_frequency_pct);
+    if (isNaN(minPct)) minPct = 10;
+    if (!quoteNumber) {
+        return { result: 'Error: quote_number is required (e.g., QT0001788)' };
+    }
+
+    function median(arr) {
+        if (!arr.length) return 0;
+        var s = arr.slice().sort(function(a, b) { return a - b; });
+        var m = Math.floor(s.length / 2);
+        return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+
+    function loadQuoteLines(quoteSysId) {
+        var map = {};
+        var gr = new GlideRecordSecure('sn_quote_mgmt_core_quote_line_item');
+        gr.addQuery('quote', quoteSysId);
+        gr.query();
+        while (gr.next()) {
+            map[gr.getUniqueValue()] = {
+                offId: gr.getValue('product_offering'),
+                name: gr.getDisplayValue('product_offering') || 'Unnamed Product',
+                qty: parseFloat(gr.getValue('quantity')) || 0
+            };
+        }
+        return map;
+    }
+
+    function loadOrderLines(orderSysId) {
+        var map = {};
+        var gr = new GlideRecordSecure('sn_ind_tmt_orm_order_line_item');
+        gr.addQuery('order', orderSysId);
+        gr.query();
+        while (gr.next()) {
+            map[gr.getUniqueValue()] = {
+                offId: gr.getValue('product_offering'),
+                name: gr.getDisplayValue('product_offering') || 'Unnamed Product',
+                qty: parseFloat(gr.getValue('quantity')) || 0
+            };
+        }
+        return map;
+    }
+
+    // Turn one adjustment row into a discount event, or a reason it was excluded
+    var excluded = { markup: 0, zero: 0, derived: 0 };
+    function readAdj(gr, lineMap, lineField) {
+        var typeName = gr.getDisplayValue('adjustment_type') || '';
+        if (typeName.toLowerCase().indexOf('markdown') < 0) { excluded.markup++; return null; }
+        var val = parseFloat(gr.getValue('adjustment_value')) || 0;
+        if (val <= 0) { excluded.zero++; return null; }
+        var step = gr.getDisplayValue('pricing_plan_step') || '';
+        if (step.indexOf('Derived') >= 0 || step.indexOf('Renewal') >= 0) { excluded.derived++; return null; }
+        var cond = gr.getValue('rule_condition') || '';
+        if (cond == 'null') cond = '';
+        var src = gr.getValue('manual_adjustment_source') || '';
+        var ln = lineMap[gr.getValue(lineField)] || {};
+        var name = gr.getValue('name') || '';
+        var ev = {
+            typeName: typeName,
+            isPct: typeName.indexOf('%') >= 0,
+            value: val,
+            name: name,
+            cond: cond,
+            offIds: [],
+            tier: null
+        };
+        var re = /product_offering=([0-9a-f]{32})/g;
+        var m;
+        while ((m = re.exec(cond)) !== null) {
+            if (ev.offIds.indexOf(m[1]) < 0) ev.offIds.push(m[1]);
+        }
+        if (!ev.offIds.length && ln.offId) ev.offIds.push(ln.offId);
+
+        var tb = /u_quantityBETWEEN\s*(\d+)@(\d+)/.exec(cond);
+        var tg = /u_quantity>(\d+)/.exec(cond);
+        if (src == 'HEADER') {
+            ev.cat = 'Header';
+            ev.key = 'H|' + typeName;
+            ev.offIds = [];
+        } else if (tb || tg) {
+            ev.cat = 'Volume';
+            ev.tier = tb ? { min: parseInt(tb[1], 10), max: parseInt(tb[2], 10) } : { min: parseInt(tg[1], 10) + 1, max: null };
+            ev.tierText = ev.tier.max === null ? ('qty over ' + (ev.tier.min - 1)) : ('qty ' + ev.tier.min + '-' + ev.tier.max);
+            ev.key = 'V|' + ev.offIds.join(',') + '|' + ev.tierText;
+        } else if (step.indexOf('Attribute') >= 0) {
+            ev.cat = 'Attribute';
+            ev.key = 'A|' + ev.offIds.join(',') + '|' + name + '|' + cond;
+        } else if (src == 'LINE' && gr.getValue('adjustment_source') == 'MANUAL') {
+            ev.cat = 'Manual line';
+            ev.key = 'M|' + ev.offIds.join(',') + '|' + typeName;
+        } else {
+            ev.cat = 'Other';
+            ev.key = 'O|' + name + '|' + ev.offIds.join(',') + '|' + typeName;
+        }
+        if (!ev.name) ev.name = ev.cat == 'Header' ? 'Header discount' : (ev.cat == 'Manual line' ? 'Manual line discount' : typeName);
+        return ev;
+    }
+
+    function quoteEvents(quoteSysId, headerPct) {
+        var events = [];
+        var lineMap = loadQuoteLines(quoteSysId);
+        var gr = new GlideRecordSecure('sn_quote_mgmt_core_pricing_adjustment');
+        gr.addQuery('quote_line_item.quote', quoteSysId);
+        gr.query();
+        while (gr.next()) {
+            var ev = readAdj(gr, lineMap, 'quote_line_item');
+            if (ev) events.push(ev);
+        }
+        if (headerPct > 0) {
+            events.push({ cat: 'Header', key: 'H|Markdown %', typeName: 'Markdown %', isPct: true, value: headerPct, name: 'Header discount', offIds: [], cond: '' });
+        }
+        return events;
+    }
+
+    function orderEvents(orderSysId) {
+        var events = [];
+        var lineMap = loadOrderLines(orderSysId);
+        var gr = new GlideRecordSecure('sn_ind_tmt_orm_pricing_adjustment');
+        gr.addQuery('order', orderSysId);
+        gr.query();
+        while (gr.next()) {
+            var ev = readAdj(gr, lineMap, 'order_line');
+            if (ev) events.push(ev);
+        }
+        return events;
+    }
+
+    function fmtVal(isPct, v) {
+        return isPct ? (v + '%') : ('$' + v.toFixed(2));
+    }
+
+    // 1. Current quote
+    var qGr = new GlideRecordSecure('sn_quote_mgmt_core_quote');
+    qGr.addQuery('number', quoteNumber);
+    qGr.orderByDesc('version');
+    qGr.setLimit(1);
+    qGr.query();
+    if (!qGr.next()) {
+        return { result: 'Quote ' + quoteNumber + ' not found.' };
+    }
+    var quoteSysId = qGr.getUniqueValue();
+    var accountId = qGr.getValue('account');
+    var accountName = qGr.getDisplayValue('account');
+    if (!accountId) {
+        return { result: 'Quote ' + quoteNumber + ' has no account, so account history cannot be analyzed.' };
+    }
+
+    var curLines = loadQuoteLines(quoteSysId);
+    var curOffQty = {};
+    var curOffName = {};
+    var lineCount = 0;
+    for (var lid in curLines) {
+        lineCount++;
+        var cl = curLines[lid];
+        if (!cl.offId) continue;
+        if (curOffQty[cl.offId] === undefined || cl.qty > curOffQty[cl.offId]) curOffQty[cl.offId] = cl.qty;
+        curOffName[cl.offId] = cl.name;
+    }
+    if (!lineCount) {
+        return { result: 'Quote ' + quoteNumber + ' has no quote lines yet, so there is nothing to compare.' };
+    }
+    var curKeys = {};
+    var curEvents = quoteEvents(quoteSysId, parseFloat(qGr.getValue('discount_percentage')) || 0);
+    for (var ce = 0; ce < curEvents.length; ce++) curKeys[curEvents[ce].key] = true;
+    // reset exclusion counters so they only describe the sampled history
+    excluded = { markup: 0, zero: 0, derived: 0 };
+
+    // 2. Sample other quotes (latest per quote number) on the same account
+    var quoteSamples = [];
+    var seen = {};
+    seen[quoteNumber] = true;
+    var sGr = new GlideRecordSecure('sn_quote_mgmt_core_quote');
+    sGr.addQuery('account', accountId);
+    sGr.addQuery('number', '!=', quoteNumber);
+    sGr.orderByDesc('sys_created_on');
+    sGr.query();
+    while (sGr.next() && quoteSamples.length < sampleSize) {
+        var num = sGr.getValue('number');
+        if (seen[num]) continue;
+        seen[num] = true;
+        quoteSamples.push({
+            sysId: sGr.getUniqueValue(),
+            number: num,
+            label: num + ' (' + sGr.getDisplayValue('state') + ')',
+            headerPct: parseFloat(sGr.getValue('discount_percentage')) || 0,
+            kind: 'Quote'
+        });
+    }
+
+    // 3. Sample orders on the same account, skipping orders that only copy a sampled/current quote
+    var orderSamples = [];
+    var orderCopies = 0;
+    var oGr = new GlideRecordSecure('sn_ind_tmt_orm_order');
+    oGr.addQuery('account', accountId);
+    oGr.orderByDesc('sys_created_on');
+    oGr.query();
+    while (oGr.next() && orderSamples.length < sampleSize) {
+        var qn = (oGr.getDisplayValue('quote') || '').replace(/\s*V\d+$/i, '').trim();
+        if (qn && seen[qn]) { orderCopies++; continue; }
+        orderSamples.push({
+            sysId: oGr.getUniqueValue(),
+            number: oGr.getValue('number'),
+            label: oGr.getValue('number') + ' (' + oGr.getDisplayValue('state') + ')',
+            kind: 'Order'
+        });
+    }
+
+    var total = quoteSamples.length + orderSamples.length;
+    if (!total) {
+        return { result: 'No other quotes or orders found on account ' + accountName + '. No discount recommendations available.' };
+    }
+
+    // 4. Tally discount events, counting each source record once per discount
+    var stats = {};
+    var all = quoteSamples.concat(orderSamples);
+    for (var s = 0; s < all.length; s++) {
+        var src = all[s];
+        var evs = src.kind == 'Quote' ? quoteEvents(src.sysId, src.headerPct) : orderEvents(src.sysId);
+        var once = {};
+        for (var e = 0; e < evs.length; e++) {
+            var ev = evs[e];
+            if (!stats[ev.key]) stats[ev.key] = { ev: ev, sources: [], values: [] };
+            var st = stats[ev.key];
+            if (!once[ev.key]) {
+                once[ev.key] = true;
+                st.sources.push(src.label);
+            }
+            st.values.push(ev.value);
+        }
+    }
+
+    // 5. Keep discounts that meet the threshold, are not already on the quote, and apply to it
+    var minCount = Math.max(1, Math.ceil(total * minPct / 100));
+    var order = ['Header', 'Volume', 'Attribute', 'Manual line', 'Other'];
+    var groups = {};
+    var recCount = 0, belowThreshold = 0, notApplicable = 0, alreadyApplied = 0;
+    for (var key in stats) {
+        var x = stats[key];
+        var ev2 = x.ev;
+        if (x.sources.length < minCount) { belowThreshold++; continue; }
+        if (curKeys[key]) { alreadyApplied++; continue; }
+        var matchOff = '';
+        if (ev2.offIds.length) {
+            for (var oi = 0; oi < ev2.offIds.length; oi++) {
+                if (curOffQty[ev2.offIds[oi]] !== undefined) { matchOff = ev2.offIds[oi]; break; }
+            }
+            if (!matchOff) { notApplicable++; continue; }
+        }
+        var parts = [];
+        var title = ev2.name;
+        if (ev2.cat == 'Header') title = 'Header discount (' + ev2.typeName + ')';
+        parts.push('in ' + x.sources.length + ' of ' + total + ' sampled quotes/orders (' + Math.round(100 * x.sources.length / total) + '%)');
+        var mn = Math.min.apply(null, x.values), mx = Math.max.apply(null, x.values);
+        parts.push('Typical value ' + fmtVal(ev2.isPct, median(x.values)) + (mn != mx ? ' (range ' + fmtVal(ev2.isPct, mn) + ' to ' + fmtVal(ev2.isPct, mx) + ')' : ''));
+        if (matchOff) parts.push('Product ' + curOffName[matchOff]);
+        if (ev2.cat == 'Volume') {
+            var cq = curOffQty[matchOff];
+            var t = ev2.tier;
+            var inTier = cq >= t.min && (t.max === null || cq <= t.max);
+            parts.push('Tier ' + ev2.tierText);
+            parts.push(inTier ? ('Current qty ' + cq + ' already qualifies') : (cq < t.min ? ('Current qty ' + cq + ' - add ' + (t.min - cq) + ' more to qualify') : ('Current qty ' + cq + ' is above this tier')));
+        }
+        if ((ev2.cat == 'Attribute' || ev2.cat == 'Other') && ev2.cond) {
+            var c = ev2.cond.replace(/product_offering=[0-9a-f]{32}\^?(OR)?/g, '').replace(/\^EQ$/, '').replace(/\^+$/, '');
+            if (c) parts.push('Condition: ' + c.substring(0, 120));
+        }
+        parts.push('Seen on ' + x.sources.slice(0, 5).join(', ') + (x.sources.length > 5 ? ' +' + (x.sources.length - 5) + ' more' : ''));
+        if (!groups[ev2.cat]) groups[ev2.cat] = [];
+        groups[ev2.cat].push({ count: x.sources.length, text: '- ' + title + ': ' + parts.join(' | ') });
+        recCount++;
+    }
+
+    var out = [];
+    out.push('Discount Recommendations for ' + quoteNumber);
+    out.push('');
+    out.push('- Account: ' + accountName);
+    out.push('- Quote lines: ' + lineCount + ' | Discounts already on quote: ' + Object.keys(curKeys).length);
+    out.push('- Sampled quotes (' + quoteSamples.length + '): ' + (quoteSamples.length ? quoteSamples.map(function(q) { return q.label; }).join(', ') : 'none'));
+    out.push('- Sampled orders (' + orderSamples.length + '): ' + (orderSamples.length ? orderSamples.map(function(o) { return o.label; }).join(', ') : 'none') +
+        (orderCopies ? ' (' + orderCopies + ' order(s) skipped because they copy an already-sampled quote)' : ''));
+    out.push('- Threshold: discount appears in at least ' + minCount + ' of ' + total + ' sampled quotes/orders');
+    out.push('');
+
+    if (!recCount) {
+        out.push('No additional discounts found. This quote already carries every discount commonly applied on this account that fits its products.');
+    } else {
+        out.push('Recommended discounts (' + recCount + '):');
+        for (var g = 0; g < order.length; g++) {
+            var list = groups[order[g]];
+            if (!list) continue;
+            list.sort(function(a, b) { return b.count - a.count; });
+            out.push('');
+            out.push(order[g] + ' discounts:');
+            for (var li = 0; li < list.length; li++) out.push(list[li].text);
+        }
+    }
+    var notes = [];
+    if (belowThreshold) notes.push(belowThreshold + ' discount pattern(s) below the frequency threshold');
+    if (notApplicable) notes.push(notApplicable + ' tied to products not on this quote');
+    if (alreadyApplied) notes.push(alreadyApplied + ' already applied to this quote');
+    if (excluded.markup) notes.push(excluded.markup + ' markup/non-discount adjustment rows ignored');
+    if (excluded.derived) notes.push(excluded.derived + ' derived/renewal price rows ignored');
+    if (excluded.zero) notes.push(excluded.zero + ' zero-value rows ignored');
+    if (notes.length) {
+        out.push('');
+        out.push('Not recommended: ' + notes.join('; ') + '.');
+    }
+
+    return { result: out.join('\n') };
+})(inputs);]]]]><![CDATA[></script><sys_class_name>sn_aia_tool</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:25:06</sys_created_on><sys_domain>global</sys_domain><sys_id>04c52ecb2fdc1310884af62bcfa4e3e1</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Find Account Discount Opportunities</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_tool_04c52ecb2fdc1310884af62bcfa4e3e1</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:25:06</sys_updated_on><target_document/><target_document_table/><type>script</type></sn_aia_tool></record_update>]]></payload>
+<payload_hash>1190534995</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:25:06</sys_created_on>
+<sys_id>d815578e2f0d9fd09154938e8ea4e36e</sys_id>
+<sys_recorded_at>1a1b176aa8d0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:25:06</sys_updated_on>
+<table/>
+<target_name>Find Account Discount Opportunities</target_name>
+<type>Tool</type>
+<update_domain>global</update_domain>
+<update_guid>80c52ecb2ddc13101cf13e0290f446e4</update_guid>
+<update_guid_history>80c52ecb2ddc13101cf13e0290f446e4:1190534995</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_configuration_6fea2a0f2f105310884af62bcfa4e330</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_configuration"><sys_agent_access_role_configuration action="INSERT_OR_UPDATE"><action>limit_to_roles</action><agent>43eae60f2f105310884af62bcfa4e36f</agent><agent_table>sn_aia_agent</agent_table><allow_all_session_roles>false</allow_all_session_roles><description/><name>43eae60f2f105310884af62bcfa4e36f</name><role_list/><sys_class_name>sys_agent_access_role_configuration</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:44</sys_created_on><sys_id>6fea2a0f2f105310884af62bcfa4e330</sys_id><sys_mod_count>0</sys_mod_count><sys_name>43eae60f2f105310884af62bcfa4e36f</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_configuration_6fea2a0f2f105310884af62bcfa4e330</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:47:44</sys_updated_on></sys_agent_access_role_configuration></record_update>]]></payload>
+<payload_hash>545806789</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:44</sys_created_on>
+<sys_id>5815578e2f0d9fd09154938e8ea4e36f</sys_id>
+<sys_recorded_at>1a1b18b622a0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:47:44</sys_updated_on>
+<table/>
+<target_name>43eae60f2f105310884af62bcfa4e36f</target_name>
+<type>Agent Access Role Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>efea2a0fd81053101bd381550fbcf732</update_guid>
+<update_guid_history>efea2a0fd81053101bd381550fbcf732:545806789</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_27ea2a0f2f105310884af62bcfa4e334</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="43eae60f2f105310884af62bcfa4e36f">6fea2a0f2f105310884af62bcfa4e330</agent_access_config><role display_value="sn_bus_org_qm.org_quote_viewer" name="sn_bus_org_qm.org_quote_viewer">0c95140bff1122100fa7ffffffffff7f</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:44</sys_created_on><sys_id>27ea2a0f2f105310884af62bcfa4e334</sys_id><sys_mod_count>0</sys_mod_count><sys_name>43eae60f2f105310884af62bcfa4e36f.sn_bus_org_qm.org_quote_viewer</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_27ea2a0f2f105310884af62bcfa4e334</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:47:44</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-2031376184</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:44</sys_created_on>
+<sys_id>5c15578e2f0d9fd09154938e8ea4e36f</sys_id>
+<sys_recorded_at>1a1b18b625d0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:47:44</sys_updated_on>
+<table/>
+<target_name>43eae60f2f105310884af62bcfa4e36f.sn_bus_org_qm.org_quote_viewer</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>6fea2a0f0f105310cbf882793e9b3536</update_guid>
+<update_guid_history>6fea2a0f0f105310cbf882793e9b3536:-2031376184</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_a3ea2a0f2f105310884af62bcfa4e338</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="43eae60f2f105310884af62bcfa4e36f">6fea2a0f2f105310884af62bcfa4e330</agent_access_config><role display_value="sn_bus_org_orm.org_order_viewer" name="sn_bus_org_orm.org_order_viewer">3d232579ff4d22100fa7ffffffffff8a</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:44</sys_created_on><sys_id>a3ea2a0f2f105310884af62bcfa4e338</sys_id><sys_mod_count>0</sys_mod_count><sys_name>43eae60f2f105310884af62bcfa4e36f.sn_bus_org_orm.org_order_viewer</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_a3ea2a0f2f105310884af62bcfa4e338</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:47:44</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>2033373235</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:44</sys_created_on>
+<sys_id>1015578e2f0d9fd09154938e8ea4e370</sys_id>
+<sys_recorded_at>1a1b18b629a0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:47:44</sys_updated_on>
+<table/>
+<target_name>43eae60f2f105310884af62bcfa4e36f.sn_bus_org_orm.org_order_viewer</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>abea2a0f5f105310bf110363c3b3853a</update_guid>
+<update_guid_history>abea2a0f5f105310bf110363c3b3853a:2033373235</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_efea2a0f2f105310884af62bcfa4e33b</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="43eae60f2f105310884af62bcfa4e36f">6fea2a0f2f105310884af62bcfa4e330</agent_access_config><role display_value="sn_bus_org_qm.org_quote_creator" name="sn_bus_org_qm.org_quote_creator">dad45c0bff1122100fa7ffffffffff2e</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:44</sys_created_on><sys_id>efea2a0f2f105310884af62bcfa4e33b</sys_id><sys_mod_count>0</sys_mod_count><sys_name>43eae60f2f105310884af62bcfa4e36f.sn_bus_org_qm.org_quote_creator</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_efea2a0f2f105310884af62bcfa4e33b</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:47:44</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-827941123</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:44</sys_created_on>
+<sys_id>d015578e2f0d9fd09154938e8ea4e370</sys_id>
+<sys_recorded_at>1a1b18b62cd0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:47:44</sys_updated_on>
+<table/>
+<target_name>43eae60f2f105310884af62bcfa4e36f.sn_bus_org_qm.org_quote_creator</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>e7ea2a0f621053107a0b20c19951af3e</update_guid>
+<update_guid_history>e7ea2a0f621053107a0b20c19951af3e:-827941123</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_agent_config_8beae60f2f105310884af62bcfa4e373</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_agent_config"><sn_aia_agent_config action="INSERT_OR_UPDATE"><active>true</active><agent display_value="Account Discount Advisor">43eae60f2f105310884af62bcfa4e36f</agent><agent_descriptor/><agent_learning>false</agent_learning><current_version display_value="Version 1">73ea2a0f2f105310884af62bcfa4e36b</current_version><doc_url/><icon_url/><public>false</public><run_as_user/><specialist_enabled>false</specialist_enabled><sys_class_name>sn_aia_agent_config</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:42</sys_created_on><sys_domain>global</sys_domain><sys_id>8beae60f2f105310884af62bcfa4e373</sys_id><sys_mod_count>1</sys_mod_count><sys_name/><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_agent_config_8beae60f2f105310884af62bcfa4e373</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:47:45</sys_updated_on></sn_aia_agent_config></record_update>]]></payload>
+<payload_hash>174701129</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:42</sys_created_on>
+<sys_id>d415578e2f0d9fd09154938e8ea4e370</sys_id>
+<sys_recorded_at>1a1b18b66130000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:47:45</sys_updated_on>
+<table/>
+<target_name/>
+<type>AI Agent Config</type>
+<update_domain>global</update_domain>
+<update_guid>bbea2a0f1810531022aec267edb1ab71</update_guid>
+<update_guid_history>bbea2a0f1810531022aec267edb1ab71:174701129,9feae60f9b10531002fdbd387867e3e6:-1804015431</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_skill_metadata_10fa2a0f2f105310884af62bcfa4e39f</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_skill_metadata"><sn_aia_skill_metadata action="INSERT_OR_UPDATE"><description/><document_id>43eae60f2f105310884af62bcfa4e36f</document_id><document_table>sn_aia_agent</document_table><internal_name>global.global.Account Discount Advisor</internal_name><name>Account Discount Advisor</name><sys_class_name>sn_aia_skill_metadata</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:47</sys_created_on><sys_domain>global</sys_domain><sys_id>10fa2a0f2f105310884af62bcfa4e39f</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Account Discount Advisor</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_skill_metadata_10fa2a0f2f105310884af62bcfa4e39f</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:47:47</sys_updated_on></sn_aia_skill_metadata></record_update>]]></payload>
+<payload_hash>1363790472</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:47</sys_created_on>
+<sys_id>d815578e2f0d9fd09154938e8ea4e370</sys_id>
+<sys_recorded_at>1a1b18b6f440000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:47:47</sys_updated_on>
+<table/>
+<target_name>Account Discount Advisor</target_name>
+<type>AI Agent Skill MetaData</type>
+<update_domain>global</update_domain>
+<update_guid>d8fa2a0f55105310fda84096c90d6dd3</update_guid>
+<update_guid_history>d8fa2a0f55105310fda84096c90d6dd3:1363790472</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_1d3baa4f2f105310884af62bcfa4e362</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="43eae60f2f105310884af62bcfa4e36f">6fea2a0f2f105310884af62bcfa4e330</agent_access_config><role display_value="sn_quote_mgmt_core.quote_viewer" name="sn_quote_mgmt_core.quote_viewer">d77bbf8e4f2131106a0490df20ce0bcf</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:48:56</sys_created_on><sys_id>1d3baa4f2f105310884af62bcfa4e362</sys_id><sys_mod_count>0</sys_mod_count><sys_name>43eae60f2f105310884af62bcfa4e36f.sn_quote_mgmt_core.quote_viewer</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_1d3baa4f2f105310884af62bcfa4e362</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:48:56</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-1031445151</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:48:57</sys_created_on>
+<sys_id>9c15578e2f0d9fd09154938e8ea4e370</sys_id>
+<sys_recorded_at>1a1b18c7f370000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:48:57</sys_updated_on>
+<table/>
+<target_name>43eae60f2f105310884af62bcfa4e36f.sn_quote_mgmt_core.quote_viewer</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>1d3baa4fe110531099e86575882c8e77</update_guid>
+<update_guid_history>1d3baa4fe110531099e86575882c8e77:-1031445151</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_b93b260393181310cdfefc212103d6aa</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="43eae60f2f105310884af62bcfa4e36f">6fea2a0f2f105310884af62bcfa4e330</agent_access_config><role display_value="sn_quote_mgmt_core.quote_responsibility_read_granular" name="sn_quote_mgmt_core.quote_responsibility_read_granular">4611870153ab2210163d78d130e5e6f8</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:48:58</sys_created_on><sys_id>b93b260393181310cdfefc212103d6aa</sys_id><sys_mod_count>0</sys_mod_count><sys_name>43eae60f2f105310884af62bcfa4e36f.sn_quote_mgmt_core.quote_responsibility_read_granular</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_b93b260393181310cdfefc212103d6aa</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:48:58</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-1048815667</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:48:59</sys_created_on>
+<sys_id>5015578e2f0d9fd09154938e8ea4e371</sys_id>
+<sys_recorded_at>1a1b18c86340000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:48:59</sys_updated_on>
+<table/>
+<target_name>43eae60f2f105310884af62bcfa4e36f.sn_quote_mgmt_core.quote_responsibility_read_granular</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>423b6603051813109055c4886e79506f</update_guid>
+<update_guid_history>423b6603051813109055c4886e79506f:-1048815667</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_version_73ea2a0f2f105310884af62bcfa4e36b</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_version"><sn_aia_version action="INSERT_OR_UPDATE"><active>true</active><applicability_script><![CDATA[/** 
+ * Function to determine applicability of this version based on runtime inputs 
+ * 
+ * @param {Object} inputs - The input parameters object 
+ * @param {string} inputs.channel - The channel the request originated from (e.g., 'voice', 'chat') 
+ * 
+ * @returns {boolean} Returns true/false 
+(function(inputs) {
+    return inputs.channel == 'voice' ; 
+})(inputs);*/
+(function(inputs) {
+    return inputs.channel == 'ALL';
+})(inputs);]]]]><![CDATA[></applicability_script><base_version/><change_description/><condition/><eval_score/><instructions>When a user asks about discounts, missing discounts, discount recommendations, volume discounts, header discounts, or what discounts the account usually gets on a quote, follow this workflow:
+QUOTE IDENTIFICATION:
+- The user will provide a quote number in their question (e.g., QT0001788 or QT0001788V1). Pass it as the quote_number input to both tools.
+- If the user does not provide a quote number, ask them to include it. The quote number is shown on the quote header.
+WORKFLOW:
+1. ALWAYS run BOTH tools, in this order:
+- Run "Get Quote Discount Summary" with the quote_number to capture the header discount and every line currently on the quote with the discounts already applied.
+- Run "Find Account Discount Opportunities" with the same quote_number. Only pass sample_size or min_frequency_pct if the user explicitly asks for a different number of quotes/orders or threshold.
+2. Present results in TWO clearly labeled sections:
+Section 1: CURRENT QUOTE DISCOUNTS - show the account, header discount, root product offering(s) and every quote line exactly as returned by the first tool.
+Section 2: RECOMMENDED DISCOUNTS - show the sampled quotes and orders and each recommended discount exactly as returned by the second tool, grouped by category (Header, Volume, Attribute, Manual line, Other), including how many sampled quotes/orders had it, typical value, product, tier and the records it was seen on.
+3. CRITICAL: Do NOT summarize or paraphrase the tool output into prose. Show the actual data rows and recommendation items as structured bullet points. The tool output is already formatted for display - present it directly.
+4. Accept quote number formats like QT0001788 or QT0001788V1.
+5. After presenting both sections, add a short closing line that names the single most frequently applied recommended discount and suggests considering it. If no discounts are recommended, say the quote already carries the account's typical discounts.
+6. Recommendations are suggestions based on account history only. Never claim a discount is required or approved, and never apply discounts to the quote yourself.</instructions><label/><layer>overlay</layer><order/><short_description/><snapshot>{"schemaVersion":2,"definition":{"name":"Account Discount Advisor","description":"Reviews a newly created quote, compares it to other quotes and orders on the same account, and recommends discounts (header, volume, attribute, manual line and other markdowns) that were commonly applied there but are missing from the new quote.","role":"You are a quote discount analyst. You help sales teams make sure a new quote reflects the discounts the same customer has received before, by comparing it to the account's past quotes and orders and recommending specific discounts that appear to be missing."},"overlay":{"tools":[{"m2mId":"b3ea2a0f2f105310884af62bcfa4e361","toolId":"55a52e8b2f1813109154938e8ea4e387","executionMode":"autopilot","inputs":null,"active":true},{"m2mId":"b7ea2a0f2f105310884af62bcfa4e342","toolId":"04c52ecb2fdc1310884af62bcfa4e3e1","executionMode":"autopilot","inputs":null,"active":true}],"children":[],"security":{"externalDiscoverable":"0","specialistEnabled":"0","runAsUser":"","userAccessRoles":[{"name":"snc_internal","id":"7fcaa702933002009c8579b4f47ffbde"}],"dataAccessRoles":["d77bbf8e4f2131106a0490df20ce0bcf","0c95140bff1122100fa7ffffffffff7f","1f6e955cc3112010b60ab5183c40ddc3","3d232579ff4d22100fa7ffffffffff8a","4611870153ab2210163d78d130e5e6f8","dad45c0bff1122100fa7ffffffffff2e"]}}}</snapshot><state>committed</state><sys_class_name>sn_aia_version</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:45</sys_created_on><sys_domain>global</sys_domain><sys_id>73ea2a0f2f105310884af62bcfa4e36b</sys_id><sys_mod_count>3</sys_mod_count><sys_name>Version 1</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_version_73ea2a0f2f105310884af62bcfa4e36b</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:49:00</sys_updated_on><tags/><target_id>43eae60f2f105310884af62bcfa4e36f</target_id><target_table>sn_aia_agent</target_table><version_name>Version 1</version_name><version_number>1</version_number></sn_aia_version></record_update>]]></payload>
+<payload_hash>1105513240</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:45</sys_created_on>
+<sys_id>5415578e2f0d9fd09154938e8ea4e371</sys_id>
+<sys_recorded_at>1a1b18c8c750000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:49:00</sys_updated_on>
+<table/>
+<target_name>Version 1</target_name>
+<type>AIA Version</type>
+<update_domain>global</update_domain>
+<update_guid>923b228b731c1310dadb922848cdf1a0</update_guid>
+<update_guid_history>923b228b731c1310dadb922848cdf1a0:1105513240,c63b66036c181310f2a49d3cbecdac6c:-2015611616,d93baa4f1b105310fdc51f0a2962ec74:1834885668,f7ea2a0ff5105310f681bb11176ec16d:-161269312</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_9e3b228bcf1c131011d4b0783c851c98</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="43eae60f2f105310884af62bcfa4e36f">6fea2a0f2f105310884af62bcfa4e330</agent_access_config><role display_value="sn_ind_tmt_orm.order_viewer" name="sn_ind_tmt_orm.order_viewer">1f6e955cc3112010b60ab5183c40ddc3</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:49:00</sys_created_on><sys_id>9e3b228bcf1c131011d4b0783c851c98</sys_id><sys_mod_count>0</sys_mod_count><sys_name>43eae60f2f105310884af62bcfa4e36f.sn_ind_tmt_orm.order_viewer</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_9e3b228bcf1c131011d4b0783c851c98</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:49:00</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>1890861479</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:49:00</sys_created_on>
+<sys_id>1815578e2f0d9fd09154938e8ea4e371</sys_id>
+<sys_recorded_at>1a1b18c8d2e0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:49:00</sys_updated_on>
+<table/>
+<target_name>43eae60f2f105310884af62bcfa4e36f.sn_ind_tmt_orm.order_viewer</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>e63b6e8b2c1c1310c21e8d730e4f2107</update_guid>
+<update_guid_history>e63b6e8b2c1c1310c21e8d730e4f2107:1890861479</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_agent_43eae60f2f105310884af62bcfa4e36f</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_agent"><sn_aia_agent action="INSERT_OR_UPDATE"><advanced_mode>false</advanced_mode><agent_type>internal</agent_type><applicability_script><![CDATA[(function(inputs) {
+    var context = inputs.context || {};
+    return context.table == 'sn_quote_mgmt_core_quote';
+})(inputs);]]]]><![CDATA[></applicability_script><channel>nap</channel><compiled_handbook/><condition/><context_processing_script><![CDATA[/*
+ * Available Variables:
+ * - task: The task provided to agent to solve either by orchestrator or user(incase of only agent execution i.e agent is invoked as seperate entity instead from a workflow).
+ * - user_utterance: The user utterance provided. and task = user_utterance in case of individual agent execution.
+ * - agent_id: The agent id.
+ * - context: An object that carries additional contextual information for the agent.
+ *          It always includes a "pageContext" and may include a "triggerContext",
+ *          depending on how and from where the agent is invoked.
+ *
+ *          Behavior by invocation type:
+ *          ---------------------------------
+ *          - When invoked via the startAiAgentConversation API:
+ *                If a "contextMemory" parameter is provided in the API request,
+ *                it will be available here as the "triggerContext".
+ *                The "pageContext" is always present in this call, regardless
+ *                of whether the agent is executed individually or as part of a use case.
+ *                Example:
+ *                    {
+ *                        pageContext: { ... },
+ *                        triggerContext: { ... } // Derived from contextMemory (if passed)
+ *                    }
+ *
+ *          - When invoked as part of a use case or workflow:
+ *                The "pageContext" and "triggerContext" objects available here
+ *                may have been *modified* by the use case’s context processing script.
+ *                This means the use case may alter, extend, or overwrite values
+ *                from the original "pageContext" or "triggerContext"
+ *                before the context reaches the agent.
+ *                If the use case was originally triggered via the API,
+ *                the initial "triggerContext" is still derived from the
+ *                "contextMemory" parameter, but its contents may have been updated
+ *                by the use case logic.
+ *
+ *          - When executed directly (standalone agent execution):
+ *                The "pageContext" will always be present (default or empty),
+ *                and the "triggerContext" will only be populated if explicitly
+ *                passed through the API call.
+ * Return an modified context like: { pageContext : {},triggerContext:{} }
+ */
+(function(task, user_utterance, agent_id, context) {
+    return {
+        pageContext : context?.pageContext,
+		triggerContext : context?.triggerContext
+    };
+})(task,user_utterance, agent_id, context);]]]]><![CDATA[></context_processing_script><description>Reviews a newly created quote, compares it to other quotes and orders on the same account, and recommends discounts (header, volume, attribute, manual line and other markdowns) that were commonly applied there but are missing from the new quote.</description><extends/><extension_configuration/><external_agent_configuration/><inputs/><instructions>When a user asks about discounts, missing discounts, discount recommendations, volume discounts, header discounts, or what discounts the account usually gets on a quote, follow this workflow:
+QUOTE IDENTIFICATION:
+- The user will provide a quote number in their question (e.g., QT0001788 or QT0001788V1). Pass it as the quote_number input to both tools.
+- If the user does not provide a quote number, ask them to include it. The quote number is shown on the quote header.
+WORKFLOW:
+1. ALWAYS run BOTH tools, in this order:
+- Run "Get Quote Discount Summary" with the quote_number to capture the header discount and every line currently on the quote with the discounts already applied.
+- Run "Find Account Discount Opportunities" with the same quote_number. Only pass sample_size or min_frequency_pct if the user explicitly asks for a different number of quotes/orders or threshold.
+2. Present results in TWO clearly labeled sections:
+Section 1: CURRENT QUOTE DISCOUNTS - show the account, header discount, root product offering(s) and every quote line exactly as returned by the first tool.
+Section 2: RECOMMENDED DISCOUNTS - show the sampled quotes and orders and each recommended discount exactly as returned by the second tool, grouped by category (Header, Volume, Attribute, Manual line, Other), including how many sampled quotes/orders had it, typical value, product, tier and the records it was seen on.
+3. CRITICAL: Do NOT summarize or paraphrase the tool output into prose. Show the actual data rows and recommendation items as structured bullet points. The tool output is already formatted for display - present it directly.
+4. Accept quote number formats like QT0001788 or QT0001788V1.
+5. After presenting both sections, add a short closing line that names the single most frequently applied recommended discount and suggests considering it. If no discounts are recommended, say the quote already carries the account's typical discounts.
+6. Recommendations are suggestions based on account history only. Never claim a discount is required or approved, and never apply discounts to the quote yourself.</instructions><internal_name>global.global.Account Discount Advisor</internal_name><name>Account Discount Advisor</name><outputs/><parent/><post_processing_message>Account Discount Advisor Completed</post_processing_message><processing_message>Account Discount Advisor In Progress</processing_message><proficiency>- Expertly analyzes sales quotes to identify whether the discounts applied match the account's historical discount patterns, ensuring that customers receive consistent pricing and that sales teams are informed of any missing or atypical discounts.
+- Reads and displays the full discount structure of a given quote, including account details, header discount, root product offerings, and every quote line with product, parent, quantity, term, list/unit price, and all discounts already applied, using the quote_number input provided by the user.
+- Compares the current quote to recent quotes and orders for the same account to identify and recommend discounts (header, volume, attribute, manual line, and other markdowns) that are frequently applied but missing, providing typical values, product, tier, and source records, and accepting user-defined sample_size or min_frequency_pct inputs when specified.
+- Executes a structured workflow by first running 'Get Quote Discount Summary' to capture the current quote's discounts, then running 'Find Account Discount Opportunities' to identify and recommend missing discounts, presenting results in two clearly labeled sections with actual data rows and recommendations grouped by category, and concluding with a suggestion based on the most frequently applied recommended discount.
+- Interprets and responds to user queries related to discounts, missing discounts, and discount recommendations, prompting for quote_number if not provided, accepting various quote number formats (e.g., QT0001788 or QT0001788V1), and ensuring all necessary inputs are collected for tool execution.
+- Presents tool outputs in structured bullet points exactly as returned, without summarizing or paraphrasing, ensuring that users receive clear, unaltered data for both current quote discounts and recommended discounts, grouped by category and including all relevant details.
+- Concludes each analysis by naming the single most frequently applied recommended discount and suggesting its consideration, or stating that the quote already carries the account's typical discounts if no recommendations are found, while never claiming a discount is required or approved, nor applying discounts directly.</proficiency><record_type>custom</record_type><required_translations/><research>false</research><role>You are a quote discount analyst. You help sales teams make sure a new quote reflects the discounts the same customer has received before, by comparing it to the account's past quotes and orders and recommending specific discounts that appear to be missing.</role><root_agent_id/><source_id/><strategy display_value="ReAct">f0bff21f9f13c6108f431597d90a1c74</strategy><sys_class_name>sn_aia_agent</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:42</sys_created_on><sys_domain>global</sys_domain><sys_id>43eae60f2f105310884af62bcfa4e36f</sys_id><sys_mod_count>4</sys_mod_count><sys_name>Account Discount Advisor</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_agent_43eae60f2f105310884af62bcfa4e36f</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:49:58</sys_updated_on></sn_aia_agent></record_update>]]></payload>
+<payload_hash>-1064433832</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:42</sys_created_on>
+<sys_id>9c15578e2f0d9fd09154938e8ea4e371</sys_id>
+<sys_recorded_at>1a1b18d6fdb0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:49:58</sys_updated_on>
+<table/>
+<target_name>Account Discount Advisor</target_name>
+<type>AI Agent</type>
+<update_domain>global</update_domain>
+<update_guid>647ba2cbf51c1310229a928a1ffec831</update_guid>
+<update_guid_history>647ba2cbf51c1310229a928a1ffec831:-1064433832,21fa2a0fac1053105725d33cb0374a92:-1351967936,91fa6a0fc4105310ced97c707b8324bf:31311335,05faa68b2a1c13100a4c37af2c6ad73d:1396911559,43eae60f0110531022d41d9e2267aa72:-2034197311</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_agent_tool_m2m_b3ea2a0f2f105310884af62bcfa4e361</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_agent_tool_m2m"><sn_aia_agent_tool_m2m action="INSERT_OR_UPDATE"><active>true</active><agent display_value="Account Discount Advisor">43eae60f2f105310884af62bcfa4e36f</agent><applicability_script><![CDATA[(function(inputs) {
+    return inputs.channel == 'ALL';
+})(inputs);]]]]><![CDATA[></applicability_script><description>Reads a quote and returns its account, header discount, root product offering(s), and every quote line (product, parent, quantity, term, list/unit price, and the discounts already applied to each line).</description><display_mode>inline</display_mode><display_output>false</display_output><document_status/><entity>sn_aia_agent</entity><entity_id>43eae60f2f105310884af62bcfa4e36f</entity_id><execution_mode>autopilot</execution_mode><inputs>[{"name":"quote_number","description":"The quote number to read (e.g., QT0001788)","mandatory":true,"value":""}]</inputs><max_auto_executions>10</max_auto_executions><name>Get Quote Discount Summary</name><output_transformation_strategy>none</output_transformation_strategy><post_message>Quote discounts retrieved</post_message><post_processing_script/><pre_message>Reading discounts on quote {{quote_number}}</pre_message><pre_run>false</pre_run><requires_text_refined_message>false</requires_text_refined_message><requires_widget_transformation>true</requires_widget_transformation><should_display_refined_message>false</should_display_refined_message><sys_class_name>sn_aia_agent_tool_m2m</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:44</sys_created_on><sys_domain>global</sys_domain><sys_id>b3ea2a0f2f105310884af62bcfa4e361</sys_id><sys_mod_count>1</sys_mod_count><sys_name>Get Quote Discount Summary</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_agent_tool_m2m_b3ea2a0f2f105310884af62bcfa4e361</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:49:58</sys_updated_on><timeout/><tool display_value="Get Quote Discount Summary">55a52e8b2f1813109154938e8ea4e387</tool><tool_attributes>{}</tool_attributes><transformation_instructions/><wait_for_widget_interaction>false</wait_for_widget_interaction><widgets/></sn_aia_agent_tool_m2m></record_update>]]></payload>
+<payload_hash>719625458</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:44</sys_created_on>
+<sys_id>9015578e2f0d9fd09154938e8ea4e372</sys_id>
+<sys_recorded_at>1a1b18d70250000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:49:58</sys_updated_on>
+<table/>
+<target_name>Get Quote Discount Summary</target_name>
+<type>Agent Tool</type>
+<update_domain>global</update_domain>
+<update_guid>687ba2cbe11c1310b94fe8a9fb411036</update_guid>
+<update_guid_history>687ba2cbe11c1310b94fe8a9fb411036:719625458,77ea2a0f831053106500ff62bc8cab64:-888425696</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_agent_tool_m2m_b7ea2a0f2f105310884af62bcfa4e342</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_agent_tool_m2m"><sn_aia_agent_tool_m2m action="INSERT_OR_UPDATE"><active>true</active><agent display_value="Account Discount Advisor">43eae60f2f105310884af62bcfa4e36f</agent><applicability_script><![CDATA[(function(inputs) {
+    return inputs.channel == 'ALL';
+})(inputs);]]]]><![CDATA[></applicability_script><description>Compares a quote to recent other quotes and orders on the same account, finds discounts (header, volume, attribute, manual line and other markdowns) that were commonly applied there but are not on this quote, and returns their typical value, product, tier and source records.</description><display_mode>inline</display_mode><display_output>false</display_output><document_status/><entity>sn_aia_agent</entity><entity_id>43eae60f2f105310884af62bcfa4e36f</entity_id><execution_mode>autopilot</execution_mode><inputs>[{"name":"quote_number","description":"The quote number to analyze (e.g., QT0001788)","mandatory":true,"value":""},{"name":"sample_size","description":"How many prior quotes and how many prior orders to sample (default 10 each)","mandatory":false,"value":""},{"name":"min_frequency_pct","description":"Minimum percent of sampled quotes/orders a discount must appear in (default 10)","mandatory":false,"value":""}]</inputs><max_auto_executions>10</max_auto_executions><name>Find Account Discount Opportunities</name><output_transformation_strategy>none</output_transformation_strategy><post_message>Discount recommendations ready</post_message><post_processing_script/><pre_message>Searching account quotes and orders for discounts to recommend for {{quote_number}}</pre_message><pre_run>false</pre_run><requires_text_refined_message>false</requires_text_refined_message><requires_widget_transformation>true</requires_widget_transformation><should_display_refined_message>false</should_display_refined_message><sys_class_name>sn_aia_agent_tool_m2m</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:47:44</sys_created_on><sys_domain>global</sys_domain><sys_id>b7ea2a0f2f105310884af62bcfa4e342</sys_id><sys_mod_count>1</sys_mod_count><sys_name>Find Account Discount Opportunities</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_agent_tool_m2m_b7ea2a0f2f105310884af62bcfa4e342</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:49:58</sys_updated_on><timeout/><tool display_value="Find Account Discount Opportunities">04c52ecb2fdc1310884af62bcfa4e3e1</tool><tool_attributes>{}</tool_attributes><transformation_instructions/><wait_for_widget_interaction>false</wait_for_widget_interaction><widgets/></sn_aia_agent_tool_m2m></record_update>]]></payload>
+<payload_hash>-2050590070</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:47:44</sys_created_on>
+<sys_id>9415578e2f0d9fd09154938e8ea4e372</sys_id>
+<sys_recorded_at>1a1b18d70560000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:49:58</sys_updated_on>
+<table/>
+<target_name>Find Account Discount Opportunities</target_name>
+<type>Agent Tool</type>
+<update_domain>global</update_domain>
+<update_guid>6c7ba2cb561c13102cbb60afc0bd343a</update_guid>
+<update_guid_history>6c7ba2cb561c13102cbb60afc0bd343a:-2050590070,77ea2a0f44105310e4d72f0ed7a6c746:-1141810318</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_version_f3fbeecf2f105310884af62bcfa4e344</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_version"><sn_aia_version action="INSERT_OR_UPDATE"><active>true</active><applicability_script><![CDATA[/** 
+ * Function to determine applicability of this version based on runtime inputs 
+ * 
+ * @param {Object} inputs - The input parameters object 
+ * @param {string} inputs.channel - The channel the request originated from (e.g., 'voice', 'chat') 
+ * 
+ * @returns {boolean} Returns true/false 
+(function(inputs) {
+    return inputs.channel == 'voice' ; 
+})(inputs);*/
+(function(inputs) {
+    return inputs.channel == 'ALL';
+})(inputs);]]]]><![CDATA[></applicability_script><base_version/><change_description/><condition/><eval_score/><instructions>Execute the "Account Discount Advisor" AI Agent</instructions><label/><layer>overlay</layer><order/><short_description/><snapshot/><state>published</state><sys_class_name>sn_aia_version</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:23</sys_created_on><sys_domain>global</sys_domain><sys_id>f3fbeecf2f105310884af62bcfa4e344</sys_id><sys_mod_count>0</sys_mod_count><sys_name>V1</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_version_f3fbeecf2f105310884af62bcfa4e344</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:52:23</sys_updated_on><tags/><target_id>77fbeecf2f105310884af62bcfa4e341</target_id><target_table>sn_aia_usecase</target_table><version_name>V1</version_name><version_number>1</version_number></sn_aia_version></record_update>]]></payload>
+<payload_hash>-1671567168</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:23</sys_created_on>
+<sys_id>9815578e2f0d9fd09154938e8ea4e372</sys_id>
+<sys_recorded_at>1a1b18fa5410000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:52:23</sys_updated_on>
+<table/>
+<target_name>V1</target_name>
+<type>AIA Version</type>
+<update_domain>global</update_domain>
+<update_guid>f7fbeecfe510531002623386b13d5946</update_guid>
+<update_guid_history>f7fbeecfe510531002623386b13d5946:-1671567168</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_usecase_config_override_800c22032f505310884af62bcfa4e340</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_usecase_config_override"><sn_aia_usecase_config_override action="INSERT_OR_UPDATE"><active>true</active><run_as_user/><sys_class_name>sn_aia_usecase_config_override</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:25</sys_created_on><sys_domain>global</sys_domain><sys_id>800c22032f505310884af62bcfa4e340</sys_id><sys_mod_count>0</sys_mod_count><sys_name/><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_usecase_config_override_800c22032f505310884af62bcfa4e340</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:52:25</sys_updated_on><usecase_configuration display_value="Account Discount Workflow">77fbeecf2f105310884af62bcfa4e341</usecase_configuration></sn_aia_usecase_config_override></record_update>]]></payload>
+<payload_hash>-2141732264</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:25</sys_created_on>
+<sys_id>9c15578e2f0d9fd09154938e8ea4e372</sys_id>
+<sys_recorded_at>1a1b18fab070000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:52:25</sys_updated_on>
+<table/>
+<target_name/>
+<type>Usecase Configuration Override</type>
+<update_domain>global</update_domain>
+<update_guid>c80c2203c75053105d5d5e63d3888b42</update_guid>
+<update_guid_history>c80c2203c75053105d5d5e63d3888b42:-2141732264</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_configuration_c00c22032f505310884af62bcfa4e344</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_configuration"><sys_agent_access_role_configuration action="INSERT_OR_UPDATE"><action>limit_to_roles</action><agent>77fbeecf2f105310884af62bcfa4e341</agent><agent_table>sn_aia_usecase</agent_table><allow_all_session_roles>false</allow_all_session_roles><description/><name>77fbeecf2f105310884af62bcfa4e341</name><role_list/><sys_class_name>sys_agent_access_role_configuration</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:25</sys_created_on><sys_id>c00c22032f505310884af62bcfa4e344</sys_id><sys_mod_count>0</sys_mod_count><sys_name>77fbeecf2f105310884af62bcfa4e341</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_configuration_c00c22032f505310884af62bcfa4e344</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:52:25</sys_updated_on></sys_agent_access_role_configuration></record_update>]]></payload>
+<payload_hash>1332562237</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:25</sys_created_on>
+<sys_id>9015578e2f0d9fd09154938e8ea4e373</sys_id>
+<sys_recorded_at>1a1b18fab530000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:52:25</sys_updated_on>
+<table/>
+<target_name>77fbeecf2f105310884af62bcfa4e341</target_name>
+<type>Agent Access Role Configuration</type>
+<update_domain>global</update_domain>
+<update_guid>400c220347505310202ee6bb1944e846</update_guid>
+<update_guid_history>400c220347505310202ee6bb1944e846:1332562237</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_d40c22032f505310884af62bcfa4e347</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="77fbeecf2f105310884af62bcfa4e341">c00c22032f505310884af62bcfa4e344</agent_access_config><role display_value="sn_bus_org_qm.org_quote_viewer" name="sn_bus_org_qm.org_quote_viewer">0c95140bff1122100fa7ffffffffff7f</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:25</sys_created_on><sys_id>d40c22032f505310884af62bcfa4e347</sys_id><sys_mod_count>0</sys_mod_count><sys_name>77fbeecf2f105310884af62bcfa4e341.sn_bus_org_qm.org_quote_viewer</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_d40c22032f505310884af62bcfa4e347</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:52:25</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-1597552445</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:25</sys_created_on>
+<sys_id>5415578e2f0d9fd09154938e8ea4e373</sys_id>
+<sys_recorded_at>1a1b18fab7d0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:52:25</sys_updated_on>
+<table/>
+<target_name>77fbeecf2f105310884af62bcfa4e341.sn_bus_org_qm.org_quote_viewer</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>1c0c2203be5053108ea95abb68daf549</update_guid>
+<update_guid_history>1c0c2203be5053108ea95abb68daf549:-1597552445</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_500c22032f505310884af62bcfa4e34b</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="77fbeecf2f105310884af62bcfa4e341">c00c22032f505310884af62bcfa4e344</agent_access_config><role display_value="sn_bus_org_orm.org_order_viewer" name="sn_bus_org_orm.org_order_viewer">3d232579ff4d22100fa7ffffffffff8a</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:25</sys_created_on><sys_id>500c22032f505310884af62bcfa4e34b</sys_id><sys_mod_count>0</sys_mod_count><sys_name>77fbeecf2f105310884af62bcfa4e341.sn_bus_org_orm.org_order_viewer</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_500c22032f505310884af62bcfa4e34b</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:52:25</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-1538966312</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:25</sys_created_on>
+<sys_id>1815578e2f0d9fd09154938e8ea4e373</sys_id>
+<sys_recorded_at>1a1b18faba30000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:52:25</sys_updated_on>
+<table/>
+<target_name>77fbeecf2f105310884af62bcfa4e341.sn_bus_org_orm.org_order_viewer</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>140c22033a505310579ec0408d6d354d</update_guid>
+<update_guid_history>140c22033a505310579ec0408d6d354d:-1538966312</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_580c22032f505310884af62bcfa4e34e</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="77fbeecf2f105310884af62bcfa4e341">c00c22032f505310884af62bcfa4e344</agent_access_config><role display_value="sn_bus_org_qm.org_quote_creator" name="sn_bus_org_qm.org_quote_creator">dad45c0bff1122100fa7ffffffffff2e</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:25</sys_created_on><sys_id>580c22032f505310884af62bcfa4e34e</sys_id><sys_mod_count>0</sys_mod_count><sys_name>77fbeecf2f105310884af62bcfa4e341.sn_bus_org_qm.org_quote_creator</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_580c22032f505310884af62bcfa4e34e</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:52:25</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-105313374</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:25</sys_created_on>
+<sys_id>d815578e2f0d9fd09154938e8ea4e373</sys_id>
+<sys_recorded_at>1a1b18fabcc0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:52:25</sys_updated_on>
+<table/>
+<target_name>77fbeecf2f105310884af62bcfa4e341.sn_bus_org_qm.org_quote_creator</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>1c0c220335505310b1bb9436dc386e50</update_guid>
+<update_guid_history>1c0c220335505310b1bb9436dc386e50:-105313374</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_team_member_140c22032f505310884af62bcfa4e37f</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_team_member"><sn_aia_team_member action="INSERT_OR_UPDATE"><agent display_value="Account Discount Advisor">43eae60f2f105310884af62bcfa4e36f</agent><memory_scope>global</memory_scope><sys_class_name>sn_aia_team_member</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:26</sys_created_on><sys_domain>global</sys_domain><sys_id>140c22032f505310884af62bcfa4e37f</sys_id><sys_mod_count>0</sys_mod_count><sys_name/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_team_member_140c22032f505310884af62bcfa4e37f</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:52:26</sys_updated_on><team display_value="Account Discount Workflow">900c22032f505310884af62bcfa4e353</team></sn_aia_team_member></record_update>]]></payload>
+<payload_hash>-1591471762</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:26</sys_created_on>
+<sys_id>dc15578e2f0d9fd09154938e8ea4e373</sys_id>
+<sys_recorded_at>1a1b18faf4f0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:52:26</sys_updated_on>
+<table/>
+<target_name/>
+<type>Team Member</type>
+<update_domain>global</update_domain>
+<update_guid>1c0c2203f750531085773e371c204a82</update_guid>
+<update_guid_history>1c0c2203f750531085773e371c204a82:-1591471762</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_3b2c6a032f505310884af62bcfa4e309</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="77fbeecf2f105310884af62bcfa4e341">c00c22032f505310884af62bcfa4e344</agent_access_config><role display_value="sn_quote_mgmt_core.quote_viewer" name="sn_quote_mgmt_core.quote_viewer">d77bbf8e4f2131106a0490df20ce0bcf</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:53:13</sys_created_on><sys_id>3b2c6a032f505310884af62bcfa4e309</sys_id><sys_mod_count>0</sys_mod_count><sys_name>77fbeecf2f105310884af62bcfa4e341.sn_quote_mgmt_core.quote_viewer</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_3b2c6a032f505310884af62bcfa4e309</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:53:13</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-308817402</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:53:13</sys_created_on>
+<sys_id>9015578e2f0d9fd09154938e8ea4e374</sys_id>
+<sys_recorded_at>1a1b19067680000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:53:13</sys_updated_on>
+<table/>
+<target_name>77fbeecf2f105310884af62bcfa4e341.sn_quote_mgmt_core.quote_viewer</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>443caa03575053104c863039c114499a</update_guid>
+<update_guid_history>443caa03575053104c863039c114499a:-308817402</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_183ce6cb2f5813109154938e8ea4e309</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="77fbeecf2f105310884af62bcfa4e341">c00c22032f505310884af62bcfa4e344</agent_access_config><role display_value="sn_quote_mgmt_core.quote_responsibility_read_granular" name="sn_quote_mgmt_core.quote_responsibility_read_granular">4611870153ab2210163d78d130e5e6f8</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:53:14</sys_created_on><sys_id>183ce6cb2f5813109154938e8ea4e309</sys_id><sys_mod_count>0</sys_mod_count><sys_name>77fbeecf2f105310884af62bcfa4e341.sn_quote_mgmt_core.quote_responsibility_read_granular</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_183ce6cb2f5813109154938e8ea4e309</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:53:14</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-1358037454</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:53:14</sys_created_on>
+<sys_id>5415578e2f0d9fd09154938e8ea4e374</sys_id>
+<sys_recorded_at>1a1b1906c130000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:53:14</sys_updated_on>
+<table/>
+<target_name>77fbeecf2f105310884af62bcfa4e341.sn_quote_mgmt_core.quote_responsibility_read_granular</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>9c3ce6cb705813101873f52e07a1910c</update_guid>
+<update_guid_history>9c3ce6cb705813101873f52e07a1910c:-1358037454</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_agent_access_role_mapping_ec3caa032f505310884af62bcfa4e3a3</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_agent_access_role_mapping"><sys_agent_access_role_mapping action="INSERT_OR_UPDATE"><agent_access_config display_value="77fbeecf2f105310884af62bcfa4e341">c00c22032f505310884af62bcfa4e344</agent_access_config><role display_value="sn_ind_tmt_orm.order_viewer" name="sn_ind_tmt_orm.order_viewer">1f6e955cc3112010b60ab5183c40ddc3</role><sys_class_name>sys_agent_access_role_mapping</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:53:15</sys_created_on><sys_id>ec3caa032f505310884af62bcfa4e3a3</sys_id><sys_mod_count>0</sys_mod_count><sys_name>77fbeecf2f105310884af62bcfa4e341.sn_ind_tmt_orm.order_viewer</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_agent_access_role_mapping_ec3caa032f505310884af62bcfa4e3a3</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:53:15</sys_updated_on></sys_agent_access_role_mapping></record_update>]]></payload>
+<payload_hash>-1493158964</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:53:15</sys_created_on>
+<sys_id>1815578e2f0d9fd09154938e8ea4e374</sys_id>
+<sys_recorded_at>1a1b1906ffd0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:53:15</sys_updated_on>
+<table/>
+<target_name>77fbeecf2f105310884af62bcfa4e341.sn_ind_tmt_orm.order_viewer</target_name>
+<type>Agent Access Role Mapping</type>
+<update_domain>global</update_domain>
+<update_guid>ec3caa03d3505310370696ac13c868e4</update_guid>
+<update_guid_history>ec3caa03d3505310370696ac13c868e4:-1493158964</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_usecase_77fbeecf2f105310884af62bcfa4e341</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_usecase"><sn_aia_usecase action="INSERT_OR_UPDATE"><advanced_mode>false</advanced_mode><applicability_script><![CDATA[/** 
+ * Function to process inputs related to ServiceNow change request operations 
+ * 
+ * @param {Object} inputs - The input parameters object 
+ * @param {string} inputs.objective - The purpose or goal of the operation 
+ * @param {string} inputs.execution_plan_id - Unique identifier for the execution plan 
+ * @param {Object} inputs.context - Context information about the ServiceNow change request 
+ * @param {string} inputs.context.url - The URL of the change request in Service Operations Workspace 
+ * @param {string} inputs.context.table - The ServiceNow table name (e.g., 'change_request') 
+ * @param {string} inputs.context.record_sys_id - The sys ID of the record 
+ * @param {string} inputs.context.route - The route type (e.g., 'record') 
+ * @param {string} inputs.context.additional_context - Additional contextual information in JSON format 
+ * @param {string} inputs.context.experience - The UI experience name (e.g., 'Service Operations Workspace') 
+ * @param {string} inputs.context.number - The request number 
+ * @param {string} inputs.context.portal - The portal ID 
+ * @param {string} inputs.context.device_type - The device type from which the experience is accessed, e.g.'mweb' 
+ * @param {string} inputs.context.deployment_id - The unique identifier for the assistant deployment 
+ * @param {string} inputs.context.assistant_type - The type of assistant, e.g., 'nava' 
+ * 
+ * @returns {boolean} Returns true/false 
+ */
+(function(inputs) {
+    /** const { objective, execution_plan_id, context } = inputs; 
+    return context.table == 'incident' ; */
+    return false;
+})(inputs);]]]]><![CDATA[></applicability_script><base_plan>Execute the "Account Discount Advisor" AI Agent</base_plan><condition/><context_processing_script><![CDATA[/*
+ * Available Variables:
+ *
+ * - user_utterance: The user input or message that initiated the use case.
+ *          This represents the user's natural language query or command
+ *          received during the conversation.
+ *
+ * - usecase_id: The unique identifier of the use case being executed.
+ *          Can be used to reference use case configurations, metadata,
+ *          or to apply specific context-handling logic.
+ *
+ * - context: An object containing contextual information for the use case.
+ *          It always includes a "pageContext" and may include a "triggerContext",
+ *          depending on how and from where the use case was invoked.
+ *
+ *          Behavior by invocation type:
+ *          ---------------------------------
+ *          - When invoked via the startAiAgentConversation API:
+ *                If a "contextMemory" parameter is passed in the API request,
+ *                it will be available as the "triggerContext".
+ *                The "pageContext" is always present in this call,
+ *                regardless of the invocation type (standalone or workflow-based).
+ *                Example:
+ *                    {
+ *                        pageContext: { ... },
+ *                        triggerContext: { ... } // Derived from contextMemory (if passed)
+ *                    }
+ *
+ *          - When invoked as part of a workflow or chained use case:
+ *                The "pageContext" and "triggerContext" available here may represent
+ *                the state carried forward from a previous execution step.
+ *                This script can modify, enrich, or restructure these contexts
+ *                before passing them to the downstream agent(s).
+ *
+ *          - When executed directly (standalone use case execution):
+ *                The "pageContext" will always be available (even if empty),
+ *                and "triggerContext" will only be populated if explicitly
+ *                provided through the API call.
+ *
+ * Return Format:
+ * ----------------
+ * This script must return an updated context object to be passed to
+ * the next stage (typically the agent or workflow step):
+ *    { pageContext: {}, triggerContext: {} }
+ *
+ * Example:
+ * ----------------
+ * return {
+ *     pageContext: {
+ *         ...context.pageContext,
+ *         usecaseProcessed: true
+ *     },
+ *     triggerContext: {
+ *         ...context.triggerContext,
+ *         lastModifiedBy: "usecase_context_script"
+ *     }
+ * };
+ */
+(function(user_utterance, usecase_id, context) {
+    return {
+        pageContext: context?.pageContext,
+        triggerContext: context?.triggerContext
+    };
+})(user_utterance, usecase_id, context);
+]]]]><![CDATA[></context_processing_script><description>Analyzes a quote's account history and recommends which discounts the account has received before that are not yet on the quote. It compares the quote to past quotes and past orders on the same account and reports header discounts, volume tier discounts, attribute adjustments, and manual line discounts. It is read-only: it does NOT apply, change, or add discounts, and it does NOT create or update quotes.
+Trigger for ServiceNow Otto panel:
+- What discounts has this account received before for quote QTXXXXXX?
+- Which discounts from account history apply to quote QTXXXXXX?
+- Is quote QTXXXXXX missing any discounts compared to past quotes and orders?
+- Recommend discounts for quote QTXXXXXX based on account history.
+- Does quote QTXXXXXX qualify for a volume discount based on past orders?
+- What discounts should I apply to quote QTXXXXXX based on previous quotes and orders?</description><execution_mode>copilot</execution_mode><internal_name>global.global.Account Discount Workflow</internal_name><name>Account Discount Workflow</name><parent/><record_type>custom</record_type><root_usecase_id/><source_id/><strategy display_value="ReActive Planner">b264c470ff1022106c36ffffffffff67</strategy><sys_class_name>sn_aia_usecase</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:23</sys_created_on><sys_domain>global</sys_domain><sys_id>77fbeecf2f105310884af62bcfa4e341</sys_id><sys_mod_count>2</sys_mod_count><sys_name>Account Discount Workflow</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_usecase_77fbeecf2f105310884af62bcfa4e341</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:53:47</sys_updated_on><team display_value="Account Discount Workflow">900c22032f505310884af62bcfa4e353</team></sn_aia_usecase></record_update>]]></payload>
+<payload_hash>298603205</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:23</sys_created_on>
+<sys_id>1c15578e2f0d9fd09154938e8ea4e374</sys_id>
+<sys_recorded_at>1a1b190eded0000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:53:47</sys_updated_on>
+<table/>
+<target_name>Account Discount Workflow</target_name>
+<type>Use case</type>
+<update_domain>global</update_domain>
+<update_guid>685ca20f6258131079184e25cae1bbb1</update_guid>
+<update_guid_history>685ca20f6258131079184e25cae1bbb1:298603205,580c2203dd505310dd2439f747967068:-798032346,b3fbeecf09105310000ae6ef450058ae:1209451791</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_skill_metadata_5c0ceecf2f105310884af62bcfa4e3b2</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_skill_metadata"><sn_aia_skill_metadata action="INSERT_OR_UPDATE"><description>Analyzes a quote's account history and recommends which discounts the account has received before that are not yet on the quote. It compares the quote to past quotes and past orders on the same account and reports header discounts, volume tier discounts, attribute adjustments, and manual line discounts. It is read-only: it does NOT apply, change, or add discounts, and it does NOT create or update quotes.
+Trigger for ServiceNow Otto panel:
+- What discounts has this account received before for quote QTXXXXXX?
+- Which discounts from account history apply to quote QTXXXXXX?
+- Is quote QTXXXXXX missing any discounts compared to past quotes and orders?
+- Recommend discounts for quote QTXXXXXX based on account history.
+- Does quote QTXXXXXX qualify for a volume discount based on past orders?
+- What discounts should I apply to quote QTXXXXXX based on previous quotes and orders?</description><document_id>77fbeecf2f105310884af62bcfa4e341</document_id><document_table>sn_aia_usecase</document_table><internal_name>global.global.Account Discount Workflow</internal_name><name>Account Discount Workflow</name><sys_class_name>sn_aia_skill_metadata</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:25</sys_created_on><sys_domain>global</sys_domain><sys_id>5c0ceecf2f105310884af62bcfa4e3b2</sys_id><sys_mod_count>1</sys_mod_count><sys_name>Account Discount Workflow</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_skill_metadata_5c0ceecf2f105310884af62bcfa4e3b2</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:53:48</sys_updated_on></sn_aia_skill_metadata></record_update>]]></payload>
+<payload_hash>-1552709350</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:25</sys_created_on>
+<sys_id>1015578e2f0d9fd09154938e8ea4e375</sys_id>
+<sys_recorded_at>1a1b190f0370000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:53:48</sys_updated_on>
+<table/>
+<target_name>Account Discount Workflow</target_name>
+<type>AI Agent Skill MetaData</type>
+<update_domain>global</update_domain>
+<update_guid>205cae0f281c13107a2848cff59de657</update_guid>
+<update_guid_history>205cae0f281c13107a2848cff59de657:-1552709350,d80ceecfa0105310ea9d964942f1dbb5:1453055791</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_team_900c22032f505310884af62bcfa4e353</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_team"><sn_aia_team action="INSERT_OR_UPDATE"><description>Analyzes a quote's account history and recommends which discounts the account has received before that are not yet on the quote. It compares the quote to past quotes and past orders on the same account and reports header discounts, volume tier discounts, attribute adjustments, and manual line discounts. It is read-only: it does NOT apply, change, or add discounts, and it does NOT create or update quotes.
+Trigger for ServiceNow Otto panel:
+- What discounts has this account received before for quote QTXXXXXX?
+- Which discounts from account history apply to quote QTXXXXXX?
+- Is quote QTXXXXXX missing any discounts compared to past quotes and orders?
+- Recommend discounts for quote QTXXXXXX based on account history.
+- Does quote QTXXXXXX qualify for a volume discount based on past orders?
+- What discounts should I apply to quote QTXXXXXX based on previous quotes and orders?</description><name>Account Discount Workflow</name><sys_class_name>sn_aia_team</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:52:25</sys_created_on><sys_domain>global</sys_domain><sys_id>900c22032f505310884af62bcfa4e353</sys_id><sys_mod_count>1</sys_mod_count><sys_name>Account Discount Workflow</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sn_aia_team_900c22032f505310884af62bcfa4e353</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:53:49</sys_updated_on></sn_aia_team></record_update>]]></payload>
+<payload_hash>-958572730</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:52:25</sys_created_on>
+<sys_id>1415578e2f0d9fd09154938e8ea4e375</sys_id>
+<sys_recorded_at>1a1b190f4230000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:53:49</sys_updated_on>
+<table/>
+<target_name>Account Discount Workflow</target_name>
+<type>Team</type>
+<update_domain>global</update_domain>
+<update_guid>f85cee0ff51c13105cb539377c28bd31</update_guid>
+<update_guid_history>f85cee0ff51c13105cb539377c28bd31:-958572730,940c22033b505310e4e86aa492bd7655:-755352571</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_ux_form_action_d87ce2432f505310884af62bcfa4e3da</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ux_form_action"><sys_ux_form_action action="INSERT_OR_UPDATE"><action_type>ui_action</action_type><active>true</active><declarative_action/><description/><name>Account Discount Advisor</name><specificity>10</specificity><sys_class_name>sys_ux_form_action</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:54:20</sys_created_on><sys_id>d87ce2432f505310884af62bcfa4e3da</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Account Discount Advisor</sys_name><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_ux_form_action_d87ce2432f505310884af62bcfa4e3da</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:54:20</sys_updated_on><table>sn_quote_mgmt_core_quote</table><ui_action display_value="Account Discount Advisor">1c7ce2432f505310884af62bcfa4e3d6</ui_action></sys_ux_form_action><sys_translated_text action="delete_multiple" query="documentkey=d87ce2432f505310884af62bcfa4e3da"/></record_update>]]></payload>
+<payload_hash>724782919</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:54:20</sys_created_on>
+<sys_id>1815578e2f0d9fd09154938e8ea4e375</sys_id>
+<sys_recorded_at>1a1b1916c750000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:54:20</sys_updated_on>
+<table>sn_quote_mgmt_core_quote</table>
+<target_name>Account Discount Advisor</target_name>
+<type>UX Form Actions</type>
+<update_domain>global</update_domain>
+<update_guid>107ce243e95053108489808eb5cd74de</update_guid>
+<update_guid_history>107ce243e95053108489808eb5cd74de:724782919</update_guid_history>
+<view/>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Global">global</application>
+<category>customer</category>
+<comments/>
+<name>sys_ui_action_1c7ce2432f505310884af62bcfa4e3d6</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sys_ui_action"><sys_ui_action action="INSERT_OR_UPDATE"><action_name>account_discount_advisor</action_name><active>true</active><client>false</client><client_script_v2/><comments/><condition/><form_action>true</form_action><form_button>true</form_button><form_button_icon/><form_button_v2>true</form_button_v2><form_context_menu>false</form_context_menu><form_link>false</form_link><form_menu_button_v2>true</form_menu_button_v2><form_style/><format_for_configurable_workspace>true</format_for_configurable_workspace><hint>Writes account-history discount recommendations to Work notes</hint><isolate_script>false</isolate_script><list_action>false</list_action><list_banner_button>false</list_banner_button><list_button>false</list_button><list_button_icon/><list_choice>false</list_choice><list_context_menu>false</list_context_menu><list_link>false</list_link><list_save_with_form_button>false</list_save_with_form_button><list_style/><messages/><name>Account Discount Advisor</name><onclick/><order>110</order><script><![CDATA[(function () {
+  try {
+    var quoteNumber = current.getValue('number');
+
+    var tool = new GlideRecord('sn_aia_tool');
+    if (!tool.get('04c52ecb2fdc1310884af62bcfa4e3e1')) {
+      gs.addErrorMessage('Account Discount Advisor tool not found.');
+      action.setRedirectURL(current);
+      return;
+    }
+
+    var ev = new GlideScopedEvaluator();
+    ev.putVariable('inputs', { quote_number: quoteNumber });
+    var out = ev.evaluateScript(tool, 'script');
+    var text = (out && out.result) ? out.result : String(out);
+
+    current.work_notes = '[Account Discount Advisor]\n' + text;
+    current.update();
+
+    gs.addInfoMessage('Discount recommendations added to Work notes for ' + quoteNumber + '.');
+  } catch (e) {
+    gs.addErrorMessage('Account Discount Advisor failed: ' + e);
+    gs.error('Account Discount Advisor UI action failed: ' + e);
+  }
+  action.setRedirectURL(current);
+})();]]]]><![CDATA[></script><show_form_icon_only>false</show_form_icon_only><show_insert>false</show_insert><show_list_icon_only>false</show_list_icon_only><show_multiple_update>false</show_multiple_update><show_query>false</show_query><show_update>true</show_update><sys_class_name>sys_ui_action</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-06 15:54:19</sys_created_on><sys_domain>global</sys_domain><sys_domain_path>/</sys_domain_path><sys_id>1c7ce2432f505310884af62bcfa4e3d6</sys_id><sys_mod_count>0</sys_mod_count><sys_name>Account Discount Advisor</sys_name><sys_overrides/><sys_package display_value="Global" source="global">global</sys_package><sys_policy/><sys_scope display_value="Global">global</sys_scope><sys_update_name>sys_ui_action_1c7ce2432f505310884af62bcfa4e3d6</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-06 15:54:19</sys_updated_on><table>sn_quote_mgmt_core_quote</table><ui11_compatible>true</ui11_compatible><ui16_compatible>false</ui16_compatible></sys_ui_action></record_update>]]></payload>
+<payload_hash>825257767</payload_hash>
+<remote_update_set display_value="UPDATE-039-account-discount-advisor">5015578e2f0d9fd09154938e8ea4e36e</remote_update_set>
+<replace_on_upgrade>0</replace_on_upgrade>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-11-06 15:54:20</sys_created_on>
+<sys_id>1c15578e2f0d9fd09154938e8ea4e375</sys_id>
+<sys_recorded_at>1a1b1916ce80000001</sys_recorded_at>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-11-06 15:54:20</sys_updated_on>
+<table>sn_quote_mgmt_core_quote</table>
+<target_name>Account Discount Advisor</target_name>
+<type>UI Action</type>
+<update_domain>global</update_domain>
+<update_guid>987ce243c45053109d18042d7a134de5</update_guid>
+<update_guid_history>987ce243c45053109d18042d7a134de5:825257767</update_guid_history>
+<view/>
+</sys_update_xml>
+</unload>
