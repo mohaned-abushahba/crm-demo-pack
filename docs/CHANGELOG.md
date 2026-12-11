@@ -14,6 +14,20 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## UPDATE-038-product-recommendation-advisor (2026-12-10)
+Domain: Sales CRM
+Instance: krupacrm (built there 2026-11-05 by admin, in the Default update set)
+What: The **Product Recommendation Advisor** AI agent and its agentic workflow **Product Recommendation Workflow**. Given a quote number, the agent lists the quote's current lines, then compares the quote with the most recent other quotes on the same account that share a root product offering (default 5, threshold 40%) and recommends commonly ordered products missing from it, with typical quantity, term, unit price, parent product and characteristics. It never adds products itself.
+Config (UPDATE-038, 150 records, Global, see `update-sets/README.md`): the agent, its 2 script tools (`Get Quote Line Summary`, `Recommend Missing Products From Account History`) and their tool links, agent config, Version 1, skill metadata; the workflow's team, team member, use case, V1, config override and skill metadata; data-access role configuration and 129 role mappings for the agent and the workflow; the Quote trigger configuration and its trigger link; and 2 **Recommend Missing Products** UI actions on Quote (one starts the workflow through the trigger, `sn_uxc_gen_ai.UXCTriggerUtils`; the other runs the recommendation tool script directly and writes the result to the quote's Work notes) with the UX Form Action.
+Why: the agent was built on krupacrm and was not in the pack.
+How captured: krupacrm had it in the shared Default update set, so a server script assembled a dedicated `<unload>` from the latest `sys_update_xml` payload of every related record (verbatim). Records whose last action was DELETE (2 removed tool links) and the MCP tooling's temporary Scripted REST records were left out. Every payload's `sys_mod_count` matched the live record. The other 3 trigger configurations on krupacrm (sys_email, Lead, Assessment) belong to unrelated agents and are not included.
+Caveats:
+- **Not deployed or tested** on any other instance yet.
+- The role mappings were Agent Studio's defaults and name roles from many CRM plugins (CSM invoice, RMA, pricing, CPQ integration, Outlook, sequences, touchpoints, context rules). On an instance without one of those plugins, Preview will show a missing-reference problem for that mapping.
+- The trigger link's objective template is the default `Help me resolve ${number}`.
+Source records on krupacrm: agent `67ac92f22f189710884af62bcfa4e378`, use case `17016e7e2f189710884af62bcfa4e382`, team `a4112ebe2f189710884af62bcfa4e36d`, trigger `a44f963a2f189710884af62bcfa4e361`.
+File: update-sets/UPDATE-038-product-recommendation-advisor.xml
+
 ## UPDATE-037-engineer-to-order-custom-sku-pricing + Design persona (2026-12-08)
 Domain: Sales CRM
 Instance: krupacrm (built there 2026-11-05 … 11-20 by the SNC team, in several update sets: Default, "Pricing Changes", "Quote changes - Reseller , sales tax and RESt Endpoints", "Reseller Sales Agreement and Order line shipping type")
