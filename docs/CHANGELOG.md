@@ -14,6 +14,18 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## UPDATE-039-account-discount-advisor (2026-12-10)
+Domain: Sales CRM
+Instance: krupacrm (built there 2026-11-06 by admin, in the Default update set)
+What: The **Account Discount Advisor** AI agent and its agentic workflow **Account Discount Workflow**, with its 2 script tools `Get Quote Discount Summary` and `Find Account Discount Opportunities`.
+Config (UPDATE-039, 30 records, Global, see `update-sets/README.md`): the agent, its 2 tools and their tool links, agent config, Version 1, skill metadata; the workflow's team, team member, use case, V1, config override and skill metadata; data-access role configuration and 12 role mappings for the agent and the workflow (quote viewer / quote read granular, org quote viewer / creator, org order viewer, TMT order viewer); and the **Account Discount Advisor** UI action on Quote, which runs the `Find Account Discount Opportunities` tool script directly, with its UX Form Action. The workflow has no trigger configuration.
+Why: the agent was built on krupacrm and was not in the pack.
+How captured: same method as UPDATE-038 (latest `sys_update_xml` payload per record, verbatim; every `sys_mod_count` matched the live record). Left out: 2 tool links whose last action was DELETE, and 2 live tool links from these tools to agent `b908a6c32f105310884af62bcfa4e39e`, which no longer exists on krupacrm (orphans).
+Caveats:
+- **Not deployed or tested** on any other instance yet.
+Source records on krupacrm: agent `43eae60f2f105310884af62bcfa4e36f`, use case `77fbeecf2f105310884af62bcfa4e341`, team `900c22032f505310884af62bcfa4e353`.
+File: update-sets/UPDATE-039-account-discount-advisor.xml
+
 ## UPDATE-038-product-recommendation-advisor (2026-12-10)
 Domain: Sales CRM
 Instance: krupacrm (built there 2026-11-05 by admin, in the Default update set)
