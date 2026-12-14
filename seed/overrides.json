@@ -2,6 +2,24 @@
   "_comment": "Deliberate exceptions to 'opmsalescrm1 wins'. Applied by tools/extract.py after extraction, so re-extracting keeps them. An entry targets one record by sys_id, or (with 'where') every record of the table whose fields match. Each entry says why.",
   "overrides": [
     {
+      "reason": "Partner criteria (krupacrm, 2026-12-14): Vertex Solutions Group serves only customers matching its criteria (215/216), not all customers. krupacrm is the source for this setting; everything else on the partner stays as on opmsalescrm1.",
+      "table": "sn_prm_channel_partner",
+      "sys_id": "2a698d483b034f10d5260fa693e45a09",
+      "set": { "customers_served": "criteria_based" }
+    },
+    {
+      "reason": "Partner criteria (krupacrm, 2026-12-14): Meridian Systems Partners serves only customers matching its criteria (215/216), not all customers. krupacrm is the source for this setting; everything else on the partner stays as on opmsalescrm1.",
+      "table": "sn_prm_channel_partner",
+      "sys_id": "997901cc3b034f10d5260fa693e45a31",
+      "set": { "customers_served": "criteria_based" }
+    },
+    {
+      "reason": "Partner criteria (krupacrm, 2026-12-14): Pinnacle Dealer Networks serves only customers matching its criteria (215/216), not all customers. krupacrm is the source for this setting; everything else on the partner stays as on opmsalescrm1.",
+      "table": "sn_prm_channel_partner",
+      "sys_id": "997901cc3b034f10d5260fa693e45a62",
+      "set": { "customers_served": "criteria_based" }
+    },
+    {
       "reason": "Golden Gate AI is a real company; the sheet's fictional Gatelynx AI replaces it. Same record (sys_id kept), so contacts, addresses, quotes and opportunities stay linked.",
       "table": "customer_account",
       "sys_id": "19320b2d2b8b8b104deaf02ac891bf01",

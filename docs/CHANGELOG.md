@@ -14,6 +14,25 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## Seed: Partner criteria for the 3 channel partners (2026-12-14)
+Domain: Sales CRM (PRM)
+Instance: krupacrm (configured there by admin, 2026-10-29 to 2026-11-13)
+What: Which customers each channel partner may serve. Three partners are `criteria_based` on krupacrm, each tied to its own **Organization Criteria** (`service_organization_criteria`, an encoded query on `customer_account`) through a join row (`service_organization_customer_criteria`, active, `restricted_customer_access` false):
+- **Vertex Solutions Group** -> *Customers in California*: `state=California^ORstate=CA^customer=true`
+- **Meridian Systems Partners** -> *Customers In East Coast*: `stateINNY, New York, TX, Texas, , NJ, New Jersey^customer=true`
+- **Pinnacle Dealer Networks** -> *Accounts in India*: `country=India`
+A fourth criteria record, *Accounts in Brazil* (`country=Brazil`), exists on krupacrm with no partner attached; it is captured so the table matches krupacrm. `service_organizations_offering_service` (the other table that references criteria) is empty.
+Seed (fixtures, not an Update Set: neither criteria table is update-set tracked, krupacrm has no `sys_update_xml` for them): new `215-service_organization_criteria` (4) and `216-service_organization_customer_criteria` (3), sys_ids preserved, extracted from krupacrm via `manifest.json` (`source_instance` krupacrm). Load order is after 210, which holds the partners. `210-sn_prm_channel_partner`: `customers_served` changed `all_customers` -> `criteria_based` for those 3 partners, recorded as 3 entries in `overrides.json` (the fixture was edited directly rather than re-extracted from opmsalescrm1, so nothing else in it moved).
+Why: the criteria were built by hand on krupacrm and were not in the pack; without them the partners show as serving all customers.
+Not captured, by decision: the 4th krupacrm partner **Vertex Solutions** (`d4d2eefc…`, `all_customers`, last edited by another user) is a different record from Vertex Solutions Group and was never in the seed. Pinnacle's `manager` is blank on krupacrm but still set in the seed; the seed value was kept.
+Caveats:
+- **Not load-tested** on another instance. Against seed accounts (`100-customer_account`, 27 rows) the criteria match: California 3, East Coast 2 (6 if accounts with an empty state count, because the East Coast list contains an empty element), India 1, Brazil 2.
+- The East Coast criteria is kept verbatim from krupacrm, including the stray empty element and the Texas entries.
+- `seed/dist/golden-demo-seed.json` was **not** rebuilt (other fixtures in the working tree are modified and unreviewed). Run `seed/tools/bundle.py` after those are settled; 215/216 are already in `manifest.json`.
+File: seed/data/215-service_organization_criteria.json, 216-service_organization_customer_criteria.json, 210-sn_prm_channel_partner.json; seed/manifest.json; seed/overrides.json
+
+---
+
 ## UPDATE-039-account-discount-advisor (2026-12-10)
 Domain: Sales CRM
 Instance: krupacrm (built there 2026-11-06 by admin, in the Default update set)

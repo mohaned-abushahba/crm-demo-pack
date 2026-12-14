@@ -57,7 +57,7 @@
       "restricted": "false",
       "service_organizations_served": "",
       "location": "863a4d003b434f10d5260fa693e45ac0",
-      "customers_served": "all_customers",
+      "customers_served": "criteria_based",
       "business_function": "customer_service,sales"
     },
     {
@@ -102,7 +102,7 @@
       "restricted": "false",
       "service_organizations_served": "",
       "location": "e73a8d003b434f10d5260fa693e45a5b",
-      "customers_served": "all_customers",
+      "customers_served": "criteria_based",
       "business_function": "customer_service,sales"
     },
     {
@@ -147,7 +147,7 @@
       "restricted": "false",
       "service_organizations_served": "",
       "location": "514acd003b434f10d5260fa693e45ab6",
-      "customers_served": "all_customers",
+      "customers_served": "criteria_based",
       "business_function": "customer_service,sales"
     }
   ]

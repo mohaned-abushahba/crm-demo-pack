@@ -1,0 +1,34 @@
+{
+  "table": "service_organization_customer_criteria",
+  "key": [],
+  "on_conflict": "fail",
+  "source": "krupacrm",
+  "query": "sys_idISNOTEMPTY",
+  "references": {
+    "service_organization_criteria": "service_organization_criteria",
+    "service_organization": "sn_customer_service_organization"
+  },
+  "records": [
+    {
+      "sys_id": "14d9b355cf64135011d4b0783c851c1c",
+      "service_organization_criteria": "53893715cf64135011d4b0783c851c53",
+      "active": "true",
+      "service_organization": "997901cc3b034f10d5260fa693e45a31",
+      "restricted_customer_access": "false"
+    },
+    {
+      "sys_id": "8cf83aa0cf905b1011d4b0783c851ccc",
+      "service_organization_criteria": "cca8be60cf905b1011d4b0783c851cc8",
+      "active": "true",
+      "service_organization": "2a698d483b034f10d5260fa693e45a09",
+      "restricted_customer_access": "false"
+    },
+    {
+      "sys_id": "f6f29dcecfdc175011d4b0783c851c5f",
+      "service_organization_criteria": "0d22518ecfdc175011d4b0783c851c2a",
+      "active": "true",
+      "service_organization": "997901cc3b034f10d5260fa693e45a62",
+      "restricted_customer_access": "false"
+    }
+  ]
+}
