@@ -228,6 +228,22 @@
       ]
     },
     {
+      "file": "215-service_organization_criteria",
+      "table": "service_organization_criteria",
+      "key": [
+        "name"
+      ],
+      "source_instance": "krupacrm",
+      "scope_query": "sys_idISNOTEMPTY"
+    },
+    {
+      "file": "216-service_organization_customer_criteria",
+      "table": "service_organization_customer_criteria",
+      "key": [],
+      "source_instance": "krupacrm",
+      "scope_query": "sys_idISNOTEMPTY"
+    },
+    {
       "file": "220-sn_prm_partner_program_relationship",
       "table": "sn_prm_partner_program_relationship",
       "key": []

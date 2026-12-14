@@ -1,0 +1,40 @@
+{
+  "table": "service_organization_criteria",
+  "key": [
+    "name"
+  ],
+  "on_conflict": "fail",
+  "source": "krupacrm",
+  "query": "sys_idISNOTEMPTY",
+  "references": {},
+  "records": [
+    {
+      "sys_id": "0d22518ecfdc175011d4b0783c851c2a",
+      "criteria": "country=India",
+      "sys_domain": "global",
+      "name": "Accounts in India",
+      "table": "customer_account"
+    },
+    {
+      "sys_id": "53893715cf64135011d4b0783c851c53",
+      "criteria": "stateINNY, New York, TX, Texas, , NJ, New Jersey^customer=true",
+      "sys_domain": "global",
+      "name": "Customers In East Coast",
+      "table": "customer_account"
+    },
+    {
+      "sys_id": "92b255cecfdc175011d4b0783c851cfe",
+      "criteria": "country=Brazil",
+      "sys_domain": "global",
+      "name": "Accounts in Brazil",
+      "table": "customer_account"
+    },
+    {
+      "sys_id": "cca8be60cf905b1011d4b0783c851cc8",
+      "criteria": "state=California^ORstate=CA^customer=true",
+      "sys_domain": "global",
+      "name": "Customers in California",
+      "table": "customer_account"
+    }
+  ]
+}
