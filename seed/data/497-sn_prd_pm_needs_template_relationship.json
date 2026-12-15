@@ -1,0 +1,19 @@
+{
+  "table": "sn_prd_pm_needs_template_relationship",
+  "key": [],
+  "on_conflict": "fail",
+  "source": "krupacrm",
+  "query": "sys_idISNOTEMPTY",
+  "references": {
+    "catalog": "sn_prd_pm_product_offering_catalog",
+    "needs_template": "sn_prd_pm_needs_template"
+  },
+  "records": [
+    {
+      "sys_id": "dfba469693585310cdfefc212103d6dd",
+      "needs_template": "5d7ace5693585310cdfefc212103d664",
+      "catalog": "747418bd2b4bcb104deaf02ac891bfa6",
+      "sys_domain": "global"
+    }
+  ]
+}

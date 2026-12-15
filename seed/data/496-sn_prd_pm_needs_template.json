@@ -1,0 +1,25 @@
+{
+  "table": "sn_prd_pm_needs_template",
+  "key": [
+    "name"
+  ],
+  "on_conflict": "fail",
+  "source": "krupacrm",
+  "query": "sys_idISNOTEMPTY",
+  "references": {
+    "decision_tree": "ga_decision_tree"
+  },
+  "records": [
+    {
+      "end_date": "",
+      "decision_tree": "189c38d293905310cdfefc212103d679",
+      "description": "Solana Learning Selection Guide",
+      "number": "NDTMPL0001003",
+      "sys_id": "5d7ace5693585310cdfefc212103d664",
+      "sys_domain": "global",
+      "name": "Solana Learning Selection Guide",
+      "start_date": "2026-11-01",
+      "status": "published"
+    }
+  ]
+}
