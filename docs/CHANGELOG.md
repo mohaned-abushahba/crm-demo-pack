@@ -14,6 +14,24 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## UPDATE-041-cost-plus-pricing (2026-12-15)
+Domain: Sales CRM (Price Management)
+Instance: krupacrm (built there 2026-11-06 to 2026-11-20 by alekhya.oruganti, in the Pricing Changes and Default update sets)
+What: **Cost-plus pricing** (Gartner demo write-up, section 93). Cost books normally calculate margin; here cost drives the list price: list price = cost x (1 + markup %). Cost comes from the cost book, the markup % from a custom decision table, and the calculation runs in the list price extension point.
+- **Decision table** `CostPlusPricing` (`sys_decision`, scope Price Management, published): input *Product Offering*, result *Cost Markup* (decimal), rows `CostPlusPricing_100` Solana Conference 1-Day Pass -> 50 and `CostPlusPricing_200` Solana Conference 3-Day Pass -> 30.
+- **Script include** `DemoListPriceImplementation` (extension instance `sn_csm_pricing.ListPriceExtensionPoint`, shipped by UPDATE-037): for the two cost-plus offerings it reads the markup with `sn_dt.DecisionTableAPI().getDecision(...)`, the cost from the cost book line on the pricing line, and sets the list price to cost x (1 + markup / 100).
+- Seed cost book lines give 1-Day Pass 800 x 1.5 = 1,200 and 3-Day Pass 4,000 x 1.3 = 5,200 (write-up: $1,200 and $5,200).
+Config (UPDATE-041, 13 records, Price Management, see `update-sets/README.md`): the table, input and condition, result element, 2 field labels, 2 Decision rows with their 2 multi results and 2 metadata snapshots, and the script include.
+Why: the cost-plus table and branch were built by hand on krupacrm and were not in the pack; 037 deliberately shipped the script include without the cost-plus branch because the table was missing.
+How captured: latest `sys_update_xml` payload per record, verbatim, across all update sets, written by a script. Exception: `CostPlusPricing` itself uses the published 2026-11-06 row (Pricing Changes); its newest row (Default, 2026-11-20) is the same table set to draft with a pointer to the draft delta. The script include is **UPDATE-037's version plus krupacrm's cost-plus branch** (offering list, constant, dispatch, `_getCostPlusPricing`) copied verbatim; compared with krupacrm's latest, the only other differences are the external-pricing branch and an unused `DECISION_TABLE_ID` constant, both left out. Payloads parse.
+Not captured, by decision: the draft `CostPlusPricing delta` (11 more markup rows 5, 8, 10, 14, 15, 20, 35, 40, 45, 55, 60 as decisions `_300` to `_1300`, never published, inactive) and `CostPlusPricing delta - backup`; the extension instance (UPDATE-037 has it at order 50, krupacrm has 100001); the external-pricing branch (section 102, hardcoded mock URL). Also not carried: the default decision row `_100` (answer `List Price: 0` was deleted on krupacrm) and the superseded `List Price` result element and `$2,500` result.
+Caveats:
+- **Commit after UPDATE-037.** It supersedes 037's copy of `DemoListPriceImplementation` (same sys_id) and needs 037's extension instance and the seed offerings and cost book lines (`450`, `530`).
+- **Gap against the write-up:** it lists In person training - 5 day (cost $2,000, 40% -> $2,800). krupacrm has only the two published rows (1-Day, 3-Day) and two hardcoded offering IDs; the seed has the `In-Person Training - 5 day` offering (`78cba904...`) and a $2,000 cost line, but no markup row or branch entry, so it is not priced cost-plus. Adding it means a third decision row (40) and its ID in `COST_PLUS_OFFERING_IDS`; not invented here.
+- krupacrm holds several cost book lines for the 1-Day Pass (800, 900, 1,000, 1,200, 1,500 in Standard Cost Book); the seed carries 800. The 3-Day and In-Person lines are single and match.
+- **Not deployed or tested** on another instance. The decision table was not evaluated live on krupacrm either (server script execution was not confirmed).
+File: update-sets/UPDATE-041-cost-plus-pricing.xml
+
 ## Seed fix: Tokens offering UoM = API Calls (2026-12-14)
 Domain: Sales CRM (Solana)
 Instance: opmsalescrmstage (price list and cost book lines not yet changed there; see below)
