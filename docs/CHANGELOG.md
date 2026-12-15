@@ -14,6 +14,14 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## Seed fix: Tokens offering UoM = API Calls (2026-12-14)
+Domain: Sales CRM (Solana)
+Instance: opmsalescrmstage (price list and cost book lines not yet changed there; see below)
+What: child offering `Tokens` (PRDOF01394, under Solana Integration Gateway) pointed its `default_uom` at a sys_id that exists in no UoM fixture (`2e8b1ee9…bfde`), so clones load it with a dangling UoM. Repointed to API Calls (`13a362212b478b104deaf02ac891bf58`), matching stage, in `450` (field and `configuration_json`). Cost book line `4701ae7a…bf2a` ($0.04) in `530` changed from Each to API Calls.
+Why: clones showed Tokens without the API Calls UoM, which broke the usage-based pricing on them.
+Open: on opmsalescrmstage the price line `553bd6ba…a4f` and cost line `4701ae7a…bf2a` still read Each. Writes were refused by the published-record business rules (`Restrict changes on PLL for published PL`, `Disallow change for published cost book`) and the user lacks `sn_csm_pricing.pricelist_writer`. Not forced.
+File: seed/data/450-sn_prd_pm_product_offering.json, seed/data/530-sn_csm_pricing_cost_book_line.json
+
 ## Seed: Partner criteria for the 3 channel partners (2026-12-14)
 Domain: Sales CRM (PRM)
 Instance: krupacrm (configured there by admin, 2026-10-29 to 2026-11-13)
