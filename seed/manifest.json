@@ -445,6 +445,27 @@
       "key": []
     },
     {
+      "file": "496-sn_prd_pm_needs_template",
+      "table": "sn_prd_pm_needs_template",
+      "key": ["name"],
+      "source_instance": "krupacrm",
+      "scope_query": "sys_idISNOTEMPTY"
+    },
+    {
+      "file": "497-sn_prd_pm_needs_template_relationship",
+      "table": "sn_prd_pm_needs_template_relationship",
+      "key": [],
+      "source_instance": "krupacrm",
+      "scope_query": "sys_idISNOTEMPTY"
+    },
+    {
+      "file": "498-sn_prd_pm_product_offering_recommendation",
+      "table": "sn_prd_pm_product_offering_recommendation",
+      "key": ["name"],
+      "source_instance": "krupacrm",
+      "scope_query": "sys_idISNOTEMPTY"
+    },
+    {
       "file": "500-sn_csm_pricing_price_list",
       "table": "sn_csm_pricing_price_list",
       "key": [

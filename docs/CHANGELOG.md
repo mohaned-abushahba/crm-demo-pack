@@ -41,6 +41,22 @@ File: seed/data/215-service_organization_criteria.json, 216-service_organization
 
 ---
 
+## UPDATE-040-product-selection-guide (2026-12-15)
+Domain: Sales CRM
+Instance: krupacrm (built there 2026-11-03 by admin, in the Default update set)
+What: The **Product selection guide** on the Catalog tab of an Opportunity (Needs Based Guided Selling): a Needs Template that points the catalog at a Decision Builder tree, which asks a few questions and recommends a Solana learning, training or event product. It is three things working together:
+- **Needs Template** `NDTMPL0001003` "Solana Learning Selection Guide" (`sn_prd_pm_needs_template`, published, start 2026-11-01) with `decision_tree` = the tree below.
+- **Needs Template Relationship** (`sn_prd_pm_needs_template_relationship`) linking that template to the catalog **Conglomerate Top-Level**. This row is what adds "Product selection guide" to the catalog sidebar and shows the template as a card.
+- **Decision tree** `Solana Learning Selection Guide` (`ga_decision_tree`, scope Quote Management Application), active version **V4**. Question 1 *Needs and budget* (needs: Training / Self-paced / Program design / Event; budget: under $2,500 / $2,500-$6,000 / over $6,000) routes to a recommendation or to question 2 *Delivery* (in person / virtual). Paths: Self-paced -> Tutorials Team Base Plan; Training low -> the node labelled *Conference 3-Day Pass*, which actually points at the *Recommend Virtual Training 3-Day* row (label and recommendation disagree on krupacrm; captured as built); Training other -> Delivery (In Person -> In-Person Training 5-Day, Virtual -> Virtual Training 3-Day); Design low -> Learning Playground; Design mid -> Basic Learning Accelerator; Design high -> Premium Learning Accelerator; Event under 6k -> Conference 1-Day Pass; Event high -> Conference 3-Day Pass. Each guidance node uses the OOB guidance *Product Offering Recommendation* with one `sn_prd_pm_product_offering_recommendation` row.
+Config (UPDATE-040, 51 records, Quote Management Application, see `update-sets/README.md`): the tree, V4, its diagram instance, 11 nodes, 2 decision tables, 4 decision inputs and 4 node inputs, 3 choice lists, 4 field labels, 10 Decision rows and 10 metadata snapshots.
+Seed (not update-set tracked, no `sys_update_xml` on krupacrm): new `496-sn_prd_pm_needs_template` (1), `497-sn_prd_pm_needs_template_relationship` (1), `498-sn_prd_pm_product_offering_recommendation` (8), sys_ids preserved, extracted from krupacrm via `manifest.json` (`source_instance` krupacrm, full table). All 8 recommended product offerings and the catalog are already in the seed (`450`, `430`).
+Why: the guide was built by hand on krupacrm and was not in the pack.
+How captured: latest `sys_update_xml` payload per record in the Default update set between V4's creation (2026-11-04 05:58 UTC) and its publish (06:03 UTC), verbatim, plus the tree record; every payload parses and equals the live row. Left out: retired versions V1, V2, V3 and their nodes, and the unrelated Partner Portal script include created in the same Default set.
+Caveats:
+- **Not deployed or tested** on another instance yet. Load order: commit UPDATE-040, then seed 496-498 (496 references the tree by sys_id).
+Source records on krupacrm: tree `189c38d293905310cdfefc212103d679`, V4 `44d09ed293985310cdfefc212103d6f1`, needs template `5d7ace5693585310cdfefc212103d664`, relationship `dfba469693585310cdfefc212103d6dd`.
+File: update-sets/UPDATE-040-product-selection-guide.xml
+
 ## UPDATE-039-account-discount-advisor (2026-12-10)
 Domain: Sales CRM
 Instance: krupacrm (built there 2026-11-06 by admin, in the Default update set)

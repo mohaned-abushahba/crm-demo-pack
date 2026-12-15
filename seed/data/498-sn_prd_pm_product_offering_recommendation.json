@@ -1,0 +1,68 @@
+{
+  "table": "sn_prd_pm_product_offering_recommendation",
+  "key": [
+    "name"
+  ],
+  "on_conflict": "fail",
+  "source": "krupacrm",
+  "query": "sys_idISNOTEMPTY",
+  "references": {},
+  "records": [
+    {
+      "sys_id": "1034c59e93905310cdfefc212103d6cd",
+      "sys_domain": "global",
+      "name": "Recommend Premium Learning Accelerator",
+      "product_offering": "998f79933b724710d5260fa693e45ab5",
+      "description": "Recommend Premium Learning Accelerator"
+    },
+    {
+      "sys_id": "2dd3cd5e93905310cdfefc212103d64b",
+      "sys_domain": "global",
+      "name": "Recommend Virtual Training 3-Day",
+      "product_offering": "f0cba9042bcbc7104deaf02ac891bf3a",
+      "description": "Recommend Virtual Training 3-Day"
+    },
+    {
+      "sys_id": "3a54cd5e93905310cdfefc212103d655",
+      "sys_domain": "global",
+      "name": "Recommend Conference 3-Day Pass",
+      "product_offering": "fccba9042bcbc7104deaf02ac891bf34",
+      "description": "Recommend Conference 3-Day Pass"
+    },
+    {
+      "sys_id": "71dff09a93505310cdfefc212103d623",
+      "sys_domain": "global",
+      "name": "Recommend Tutorials Team Base Plan",
+      "product_offering": "51d0ca1b3b724710d5260fa693e45ad2",
+      "description": "Recommend Tutorials Team Base Plan"
+    },
+    {
+      "sys_id": "e024459e93905310cdfefc212103d668",
+      "sys_domain": "global",
+      "name": "Recommend Basic Learning Accelerator",
+      "product_offering": "42a0ca972b3243104deaf02ac891bf8f",
+      "description": "Recommend Basic Learning Accelerator"
+    },
+    {
+      "sys_id": "e544499e93905310cdfefc212103d675",
+      "sys_domain": "global",
+      "name": "Recommend Conference 1-Day Pass",
+      "product_offering": "eccb69042bcbc7104deaf02ac891bff0",
+      "description": "Recommend Conference 1-Day Pass"
+    },
+    {
+      "sys_id": "f3e3419e93905310cdfefc212103d6ad",
+      "sys_domain": "global",
+      "name": "Recommend In-Person Training 5-Day",
+      "product_offering": "78cba9042bcbc7104deaf02ac891bf37",
+      "description": "Recommend In-Person Training 5-Day"
+    },
+    {
+      "sys_id": "fd04c19e93905310cdfefc212103d670",
+      "sys_domain": "global",
+      "name": "Recommend Learning Playground",
+      "product_offering": "87bf3dd33b724710d5260fa693e45a27",
+      "description": "Recommend Learning Playground"
+    }
+  ]
+}
