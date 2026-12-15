@@ -14,6 +14,14 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## Not captured: Gartner write-up sections 91 and 99 (2026-12-15)
+Domain: Sales CRM (CPQ pricing)
+Instance: krupacrm (searched; nothing to capture as an Update Set)
+What: Section 91 (Marketing Rules: Financial Services options allowed/removed and 10% discount on Solana Revenue Enablement Platform) was built in the Logik blueprint, not in ServiceNow. Section 99 (Bundle pricing: service lines 0, bundle line = sum of services minus bundle discount, nested bundles keep their own price) is Logik rollup configuration (parent/child BOM product actions, `rollUpPrice` layout column). krupacrm has no update records for either.
+Why: neither is Update Set content, so the pack cannot carry them. A Logik export is needed to preserve them.
+Open: krupacrm's only related change is two rows on the OOB `Configuration Component Price Adjustment Matrix` (scope Context Rule Management, draft) discounting the Internet and OTT Bundle children (Solana Modem N Series, Solana Movie streaming channel). It is not section 99, and those three offerings are not in the seed, so it was not captured. The Telco Subscription blueprint and the section 99 offerings (Home Bundle, Complete Bundle, Cloud DVR, Multiroom, Sports Package, TV Standard, Internet Premium) do not exist on krupacrm.
+File: none
+
 ## Seed fix: Tokens offering UoM = API Calls (2026-12-14)
 Domain: Sales CRM (Solana)
 Instance: opmsalescrmstage (price list and cost book lines not yet changed there; see below)
