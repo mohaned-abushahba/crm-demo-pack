@@ -19,7 +19,7 @@ Domain: Sales CRM (Order Management)
 Instance: ali-verizondemo (read-only capture; a temporary update set `UPDATE-042-tools-and-flows` was created there and left as-is)
 What: Bid2Quote Agent with Config AI v2 (agent, 15 tool links, 6 custom tool records). Made generic: the fixed Telco bundle product sys_id and name are replaced by a lookup of the configurable product named in the request, and "managed connectivity" / CPE wording is removed.
 Why: capture the agent so it can be deployed to a fresh instance.
-Missing (see README): 9 flow-action and subflow tools, which need an admin export. The agent cannot complete a run without them.
+Prerequisites (see README): 9 vendor-owned flow and action records the agent calls, from the CPQ Config Agent A2A, Platform AI Agents and Skills and AI agents and skills for Quote Management applications. Not exported from this project. The target instance must have them installed; the agent cannot complete a run without them.
 Not tested: no import, no run. Needs the AI agents and skills for Quote Management plugin.
 File: update-sets/UPDATE-042-bid2quote-config-ai-agent.xml
 
