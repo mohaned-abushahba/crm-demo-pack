@@ -14,6 +14,17 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## UPDATE-042-bid2quote-config-ai-agent (2026-12-16) - WIP, not deployable
+Domain: Sales CRM (Order Management)
+Instance: ali-verizondemo (read-only capture; a temporary update set `UPDATE-042-tools-and-flows` was created there and left as-is)
+What: Bid2Quote Agent with Config AI v2 (agent, 15 tool links, 6 custom tool records). Made generic: the fixed Telco bundle product sys_id and name are replaced by a lookup of the configurable product named in the request, and "managed connectivity" / CPE wording is removed.
+Why: capture the agent so it can be deployed to a fresh instance.
+Missing (see README): 9 flow-action and subflow tools, which need an admin export. The agent cannot complete a run without them.
+Not tested: no import, no run. Needs the AI agents and skills for Quote Management plugin.
+File: update-sets/UPDATE-042-bid2quote-config-ai-agent.xml
+
+---
+
 ## UPDATE-041-cost-plus-pricing (2026-12-15)
 Domain: Sales CRM (Price Management)
 Instance: krupacrm (built there 2026-11-06 to 2026-11-20 by alekhya.oruganti, in the Pricing Changes and Default update sets)
