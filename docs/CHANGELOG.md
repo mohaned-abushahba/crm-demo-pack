@@ -14,13 +14,44 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
-## Not captured: Gartner write-up sections 91 and 99 (2026-12-15)
-Domain: Sales CRM (CPQ pricing)
-Instance: krupacrm (searched; nothing to capture as an Update Set)
-What: Section 91 (Marketing Rules: Financial Services options allowed/removed and 10% discount on Solana Revenue Enablement Platform) was built in the Logik blueprint, not in ServiceNow. Section 99 (Bundle pricing: service lines 0, bundle line = sum of services minus bundle discount, nested bundles keep their own price) is Logik rollup configuration (parent/child BOM product actions, `rollUpPrice` layout column). krupacrm has no update records for either.
-Why: neither is Update Set content, so the pack cannot carry them. A Logik export is needed to preserve them.
-Open: krupacrm's only related change is two rows on the OOB `Configuration Component Price Adjustment Matrix` (scope Context Rule Management, draft) discounting the Internet and OTT Bundle children (Solana Modem N Series, Solana Movie streaming channel). It is not section 99, and those three offerings are not in the seed, so it was not captured. The Telco Subscription blueprint and the section 99 offerings (Home Bundle, Complete Bundle, Cloud DVR, Multiroom, Sports Package, TV Standard, Internet Premium) do not exist on krupacrm.
-File: none
+## UPDATE-043-deal-score-agent (2026-12-16)
+Domain: Sales CRM (Quote Management, AI Agents)
+Instance: opmsalescrmstage (built and tested); generalised from the Verizon agent on ali-verizondemo (`3b7ada10fbc8531033e9f96cbeefdc0e`)
+What: **Deal Score Agent, generic for any product catalog.** A seller runs it on a quote. It reads the quote, finds comparable closed deals, benchmarks line prices, scores 4 evenly weighted dimensions (pricing confidence vs the Deal Desk PTI floor, profitability vs the margin target, competitive position, win likelihood), returns one Green/Yellow/Red narrative with one recommended action, writes a Deal Score row and a work note, and writes score, margin and win likelihood back to the quote header.
+- Agent, 6 script tools, tool links, config, Version 1 (Global).
+- Tables `Deal Score` and `Market Rate Benchmark`, 6 quote fields, 13 `x_dealscore.*` properties (Quote Management Application). 96 records, no data.
+Generalised from the Verizon agent (scoring, weights, bands and escalation unchanged):
+- Comparables: real closed quotes by state (`x_dealscore.won_states` accepted,completed,closed; `lost_states` rejected,canceled,expired), most recent `comparable_limit` (100); `[DEMO_SEED]` tag still honoured and overrides state. Credible margin only (0 < margin < 100); PTI falls back to margin minus overhead.
+- Benchmark per offering: `Market Rate Benchmark` row (new reference `u_product_offering`, else the `u_offering` name), else median unit price on won quotes (needs `min_benchmark_samples`, default 2), else the modeled -6% gap.
+- Removed the Xfinity/Streaming resale check and all telco/Verizon wording; `x_verizon.*` became `x_dealscore.*`; Get Quote Context returns `gp_target` and `pti_floor` so the narrative cites the real thresholds.
+- Dropped the 17 telco benchmark rows and the 8 seed quotes from the set (they were stage-bound).
+Why: the Verizon build only worked on a telco catalog (benchmark matched offering names exactly, comparables were 8 tagged fake quotes).
+Test (stage, QT0001212, margin 38%, TCV $120K, 3 offerings): tools run in agent order returned PTI 21%, Below Deal Desk minimum, Escalate to Deal Desk, composite 62 (Yellow), 20 comparable candidates (real won quotes plus tagged seeds); benchmark fell back to the modeled gap because those offerings have fewer than 2 won lines. On real won quote QT0001070 the benchmark derived medians from won deals (n=2 to 4): at_market, gap 0%. The earlier run on the Verizon-faithful version also wrote the Deal Score row and the quote score/margin/win-likelihood fields. The agent itself was **not** run end to end: `snow_invoke_agent` returns 404 on stage.
+File: update-sets/UPDATE-043-deal-score-agent.xml
+Caveats:
+- Table names keep `u_x_verizon` (renaming tables was not worth the risk); labels are generic.
+- A fresh instance with no closed quotes gets a modeled benchmark and no win-likelihood score until it has some; with no lost quotes win likelihood is high.
+- Agent is Global scope; on ali-verizondemo it is Quote Management Application.
+- Stage still holds the telco benchmark rows, 8 `[DEMO_SEED]` quotes, test quote QT0001212 and its Deal Score rows; none are in the set.
+- Not import-tested on a second instance.
+
+## UPDATE-041-cost-plus-pricing (2026-12-15)
+Domain: Sales CRM (Price Management)
+Instance: krupacrm (built there 2026-11-06 to 2026-11-20 by alekhya.oruganti, in the Pricing Changes and Default update sets)
+What: **Cost-plus pricing** (Gartner demo write-up, section 93). Cost books normally calculate margin; here cost drives the list price: list price = cost x (1 + markup %). Cost comes from the cost book, the markup % from a custom decision table, and the calculation runs in the list price extension point.
+- **Decision table** `CostPlusPricing` (`sys_decision`, scope Price Management, published): input *Product Offering*, result *Cost Markup* (decimal), rows `CostPlusPricing_100` Solana Conference 1-Day Pass -> 50 and `CostPlusPricing_200` Solana Conference 3-Day Pass -> 30.
+- **Script include** `DemoListPriceImplementation` (extension instance `sn_csm_pricing.ListPriceExtensionPoint`, shipped by UPDATE-037): for the two cost-plus offerings it reads the markup with `sn_dt.DecisionTableAPI().getDecision(...)`, the cost from the cost book line on the pricing line, and sets the list price to cost x (1 + markup / 100).
+- Seed cost book lines give 1-Day Pass 800 x 1.5 = 1,200 and 3-Day Pass 4,000 x 1.3 = 5,200 (write-up: $1,200 and $5,200).
+Config (UPDATE-041, 13 records, Price Management, see `update-sets/README.md`): the table, input and condition, result element, 2 field labels, 2 Decision rows with their 2 multi results and 2 metadata snapshots, and the script include.
+Why: the cost-plus table and branch were built by hand on krupacrm and were not in the pack; 037 deliberately shipped the script include without the cost-plus branch because the table was missing.
+How captured: latest `sys_update_xml` payload per record, verbatim, across all update sets, written by a script. Exception: `CostPlusPricing` itself uses the published 2026-11-06 row (Pricing Changes); its newest row (Default, 2026-11-20) is the same table set to draft with a pointer to the draft delta. The script include is **UPDATE-037's version plus krupacrm's cost-plus branch** (offering list, constant, dispatch, `_getCostPlusPricing`) copied verbatim; compared with krupacrm's latest, the only other differences are the external-pricing branch and an unused `DECISION_TABLE_ID` constant, both left out. Payloads parse.
+Not captured, by decision: the draft `CostPlusPricing delta` (11 more markup rows 5, 8, 10, 14, 15, 20, 35, 40, 45, 55, 60 as decisions `_300` to `_1300`, never published, inactive) and `CostPlusPricing delta - backup`; the extension instance (UPDATE-037 has it at order 50, krupacrm has 100001); the external-pricing branch (section 102, hardcoded mock URL). Also not carried: the default decision row `_100` (answer `List Price: 0` was deleted on krupacrm) and the superseded `List Price` result element and `$2,500` result.
+Caveats:
+- **Commit after UPDATE-037.** It supersedes 037's copy of `DemoListPriceImplementation` (same sys_id) and needs 037's extension instance and the seed offerings and cost book lines (`450`, `530`).
+- **Gap against the write-up:** it lists In person training - 5 day (cost $2,000, 40% -> $2,800). krupacrm has only the two published rows (1-Day, 3-Day) and two hardcoded offering IDs; the seed has the `In-Person Training - 5 day` offering (`78cba904...`) and a $2,000 cost line, but no markup row or branch entry, so it is not priced cost-plus. Adding it means a third decision row (40) and its ID in `COST_PLUS_OFFERING_IDS`; not invented here.
+- krupacrm holds several cost book lines for the 1-Day Pass (800, 900, 1,000, 1,200, 1,500 in Standard Cost Book); the seed carries 800. The 3-Day and In-Person lines are single and match.
+- **Not deployed or tested** on another instance. The decision table was not evaluated live on krupacrm either (server script execution was not confirmed).
+File: update-sets/UPDATE-041-cost-plus-pricing.xml
 
 ## Seed fix: Tokens offering UoM = API Calls (2026-12-14)
 Domain: Sales CRM (Solana)
