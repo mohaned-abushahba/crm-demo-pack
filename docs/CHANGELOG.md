@@ -14,6 +14,24 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## UPDATE-043-deal-score-agent (2026-12-16)
+Domain: Sales CRM (Quote Management, AI Agents)
+Instance: opmsalescrmstage (built and tested); compared with ali-verizondemo agent `3b7ada10fbc8531033e9f96cbeefdc0e`
+What: **Deal Score Agent**, an AI Agent Studio agent that a seller runs on a quote. It reads the quote, finds comparable closed deals, benchmarks line prices against a market-rate table, scores 4 evenly weighted dimensions (pricing confidence vs the Deal Desk PTI floor, profitability vs the 45% margin target, competitive position, win likelihood), returns one Green/Yellow/Red narrative with one recommended action, writes a Deal Score row and a work note, and writes score, margin and win likelihood back to the quote header.
+- Agent, 6 script tools, tool links, config, Version 1 (Global).
+- Tables `Deal Score` and `Market Rate Benchmark`, 6 quote fields, 9 `x_verizon.*` properties (Quote Management Application).
+- Seed: 17 benchmark rows, 8 `[DEMO_SEED]` comparable quotes (4 won, 3 lost on price or risk, 1 thin win) with 24 line items.
+Why: the agent existed only on ali-verizondemo; this puts it in the pack so any instance can get it.
+Comparison with ali-verizondemo: tool scripts, input schemas, role, proficiency, description, messages, channel, strategy and the 6 tool links are identical. Only difference is instruction (a): Ali ends `(Yellow)."),` and the build document ends `(Yellow).").`; Ali's text is used.
+Test (stage, QT0001212, margin 38%, TCV $120K): the 6 tool scripts run in agent order returned PTI 21% (modeled), Below Deal Desk minimum, Escalate to Deal Desk, composite 62 (Yellow). One Deal Score row inserted; quote got `u_deal_score` 62, `u_margin` 40, `u_deal_likelihood` 81. The agent itself was **not** run end to end: `snow_invoke_agent` returns 404 on stage, so the narrative in that test was composed by hand, not by the model.
+File: update-sets/UPDATE-043-deal-score-agent.xml
+Caveats:
+- Stage has no Verizon/telco catalog. The seed quotes use stand-in offerings and the benchmark rows match nothing there, so the benchmark falls back to the modeled gap. Offering names in the benchmark must equal the target catalog's names.
+- The agent is Global scope; on ali-verizondemo it is Quote Management Application. The platform discarded `sys_scope` changes over REST.
+- Quote totals and margin are calculated from lines; the seed headers were set server-side with workflow off. Adding or editing lines on a seed quote recalculates them (margin goes to about 100%).
+- Seed quotes reference stage sys_ids (account, price list, offerings): commit after the seed load.
+- Test quote QT0001212 and its Deal Score row exist on stage and are not in the set.
+
 ## UPDATE-041-cost-plus-pricing (2026-12-15)
 Domain: Sales CRM (Price Management)
 Instance: krupacrm (built there 2026-11-06 to 2026-11-20 by alekhya.oruganti, in the Pricing Changes and Default update sets)
