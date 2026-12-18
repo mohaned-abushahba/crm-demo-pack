@@ -14,6 +14,16 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
+## Seed: John Jason / Ravi Kapoor lose `admin`; `sn_acct_lc.agent` on both users and both SCRM-CSM groups (2026-12-18)
+Instance: opmsalescrmstage (source)
+What: `060-sys_user_has_role.json` — removed the direct `admin` grants for `john.jason` (`9600c214...c44`) and `ravi.kapoor` (`4b724610...c65`); added direct `sn_acct_lc.agent` for both (`fd322fbb...c49`, `cf3363bf...c15`, both `inherited=false`, active). `expected-user-roles.json` refreshed for those two users from stage (207 roles for Ravi, 208 for John, down from 255), and the same three edits applied by hand to `dist/golden-demo-seed.json` (bundle not regenerated, so its `generated_on` is unchanged; `record_count` +2 for the two group rows below).
+`070-sys_group_has_role.json` — added `sn_acct_lc.agent` (`inherits=true`) for `SCRM-CSM-Technical Support` (`5f712f68...afc`) and `SCRM-CSM-Customer Service` (`6d6123ec...c97`), applied on stage 2026-12-18.
+Why: the two support personas should not be admins; `sn_acct_lc.agent` now comes through their groups (and is also held directly).
+Caveats:
+- The users still hold `sn_acct_lc.agent` directly on stage as well as through their groups; both are captured.
+- Stage and fixtures disagree on more than this ask and were left alone: stage has no `sn_cwf_wrkspc.frontline_agent` or `sn_openframe_user` for either user (fixtures still grant both), and John has a direct `awa_agent` (`6b66e377...c93`) that the fixtures lack. `expected-user-roles.json` reflects stage, so it no longer lists the frontline/openframe roles.
+- Not loaded onto a blank instance.
+
 ## UPDATE-042-bid2quote-config-ai-agent (2026-12-16) - WIP, not deployable
 Domain: Sales CRM (Order Management)
 Instance: ali-verizondemo (read-only capture; a temporary update set `UPDATE-042-tools-and-flows` was created there and left as-is)
