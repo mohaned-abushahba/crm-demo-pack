@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><unload unload_date="2026-12-16 00:00:00">
 <sys_remote_update_set action="INSERT_OR_UPDATE">
 <application display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</application>
-<description>Bid2Quote Agent with Config AI v2 (Order Management scope) and the 15 agent-to-tool links captured from the ali-verizondemo instance, made generic: the fixed product reference is replaced by a runtime lookup of configurable products. Tool records (sn_aia_tool) and flows are NOT included: no sys_update_xml payloads exist for them, see the report. Excludes the v1 agent, the parent agent, and Get Margin Improvement Recommendations.</description>
+<description>Bid2Quote Agent with Config AI v2 (Order Management scope) and the 15 agent-to-tool links captured from the ali-verizondemo instance, made generic: the fixed product reference is replaced by a runtime lookup of configurable products. Also includes the agent version (Version 1, committed, with the generic instructions), the agent config current_version link, and the gen_ai_agent execute ACL with its admin role row, which the platform creates alongside an agent and the first capture omitted. Tool records (sn_aia_tool) and flows are NOT included: no sys_update_xml payloads exist for them, see the report. Excludes the v1 agent, the parent agent, and Get Margin Improvement Recommendations.</description>
 <is_default>false</is_default>
 <name>UPDATE-042-bid2quote-config-ai-agent</name>
 <origin_sys_id>50131b94a0704c51a1247b09b3985a32</origin_sys_id>
@@ -757,5 +757,116 @@ The tool always returns the processed result exactly as generated. The agent sho
 })(inputs);]]]]><![CDATA[></script><sys_class_name>sn_aia_tool</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-02 20:50:16</sys_created_on><sys_domain>global</sys_domain><sys_id>dcd90f35fb1cd31033e9f96cbeefdca2</sys_id><sys_mod_count>2</sys_mod_count><sys_name>Get answer from document</sys_name><sys_overrides/><sys_package display_value="Order Management" source="sn_ind_tmt_orm">3c58f5d55b0310102dff5e92dc81c711</sys_package><sys_policy/><sys_scope display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</sys_scope><sys_update_name>sn_aia_tool_dcd90f35fb1cd31033e9f96cbeefdca2</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-12-17 03:38:48</sys_updated_on><target_document/><target_document_table>sn_aia_tool</target_document_table><type>script</type></sn_aia_tool></record_update>]]></payload>
 <sys_id>714d03403b5d17507f2366a985e45a7e</sys_id>
 <target_name>Get answer from document</target_name>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_version_ccd94b35fb1cd31033e9f96cbeefdcb2</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_version"><sn_aia_version action="INSERT_OR_UPDATE"><change_description>Initial version</change_description><layer>overlay</layer><state>committed</state><sys_class_name>sn_aia_version</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-02 20:50:14</sys_created_on><sys_domain>global</sys_domain><sys_id>ccd94b35fb1cd31033e9f96cbeefdcb2</sys_id><sys_mod_count>23</sys_mod_count><sys_name>Version 1</sys_name><sys_update_name>sn_aia_version_ccd94b35fb1cd31033e9f96cbeefdcb2</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-02 23:46:11</sys_updated_on><target_id>88d94b35fb1cd31033e9f96cbeefdcb0</target_id><target_table>sn_aia_agent</target_table><version_name>Version 1</version_name><version_number>1</version_number><instructions>STEP 1 — Email Details Extractor (email_sys_id = source email sys_id). Store the body
+as EMAIL_BODY in plain text (strip HTML tags).
+
+STEP 2 — Retrieve attachments of a Glide record (table_name = "sys_email",
+sys_id_or_number = source email sys_id). Note any .txt, .xlsx, .csv, .pdf or .xls file
+and its sys_id.
+
+STEP 3 — EXTRACT. If Step 2 found an attachment, call Get answer from document with
+EXACTLY these three input keys — featureType = "qna", attachmentId = the attachment's
+sys_id from Step 2 (the key is camelCase with NO underscore — do not use
+attachment_id, attachment_sys_id, or any other spelling, or the tool call will fail),
+question = your extraction question. All three keys are required on every call. If no
+attachment exists, read directly from EMAIL_BODY instead. Capture:
+  a) the customer/company name, 
+  b) a contact name or email if present,
+  c) CONFIG_TEXT = the complete configuration request exactly as written: every
+     package, every option listed under it, and any address/location instructions.
+     Do not summarize, reorder, categorize or reinterpret it. If attachment exists from Step 2, get the details from "Recommended Solution &amp; Scope" section of the document.
+
+STEP 4 — Lookup Account (company_name from 3a). If several match, use the exact name
+match. If none matches exactly, use the top-level account (empty account_parent) and
+note the choice in Step 11. If zero results, retry once with an alternative name.
+
+STEP 5 — Lookup Contact (optional). If not found, leave blank and continue.
+
+STEP 6 — Quote Creation with the account from Step 4. Capture quote_sys_id and quote
+number. Then Modify quote header fields: 
+contact_email (omit if blank),
+short_description = "Bid2Quote: [customer]",
+contract_start_date = current date in format MM/DD/YY,
+term_month = the number 12
+
+STEP 7 — Add Notes to a Record: add EMAIL_BODY as a work note on the quote
+(note_type = work_notes).
+
+STEP 8a — PRODUCT LOOKUP. Call Lookup product deterministic with the name of the configurable
+product stated in CONFIG_TEXT (the offering the request asks for). Use only a product whose
+configurable flag is true. Store its sys_id as PRODUCT_SYS_ID. If no configurable product
+matches, record this in the Step 11 note and do not call Config AI.
+
+STEP 8 — CONFIGURE THE PRODUCT. Call Config AI from Quote exactly once with:
+  quote_sys_id and quote_number from Step 6,
+  product_sys_id = PRODUCT_SYS_ID from Step 8a,
+  product_quantity = "1",
+  message = CONFIG_TEXT from Step 3c exactly as written.
+WAIT for Config AI to finish; it can take up to 5 minutes. Do not proceed until it
+returns.
+If the sys_id is rejected, use Lookup product deterministic with the same product name
+and retry once with the returned sys_id.
+
+STEP 9 — Update Quote Total (quote_sys_id from Step 6).
+
+STEP 10 — Copy Email Attachment to Record, only if Step 2 found an attachment
+(target table = sn_quote_mgmt_core_quote, target record = quote sys_id).
+
+STEP 11 — Add Notes to a Record: summary work note with the quote number, the account
+chosen (and why, if ambiguous), Config AI's response, and any step that failed.
+
+STEP 12 — Update Quote Total again to confirm the final total.
+
+STEP 13 — notify_sales_rep_email with the quote number and the Step 11 summary.
+
+=== GLOBAL RULES ===
+- Autonomous run: never use FALLBACK with collect_input_from_user or
+  collect_input_from_team. If a step fails after retries, record it in the Step 11
+  note and continue to the next step.
+- Only perform steps that an attached tool can perform. Do not add pre-checks such as
+  duplicate-quote detection.
+- The configurable product and everything inside it is built only by Call Config AI from Quote.
+  Never add manually the configurable product or its components; configure them only through Call Config AI from Quote.
+- Pass CONFIG_TEXT to Config AI as written; never add values the email does not state.
+- Never pass a description or instructions as a tool input value — only concrete values.</instructions><snapshot>{"schemaVersion":2,"definition":{"name":"Bid2Quote Agent with Config AI v2","description":"Processes inbound emails or attachments (RFP, RFQ) requesting a configurable product or service, creates a CPQ quote\nfor the customer account, configures the requested configurable product through Config AI from the request text,\nthen reprices the quote and notifies the sales rep.","role":"You are a Bid-to-Quote Specialist for configurable product or service requests. You read inbound\nemails (body or attachment) that contain a request (RFP, RFQ, or email) and create a ServiceNow quote for the\nconfigurable product the request asks for. The product's packages, locations and options are built by Config AI\nfrom the customer's request, never by adding lines manually. You run autonomously: you never ask a user or team\nfor input, and you finish every run with a quote.","instructions":"STEP 1 — Email Details Extractor (email_sys_id = source email sys_id). Store the body\nas EMAIL_BODY in plain text (strip HTML tags).\n\nSTEP 2 — Retrieve attachments of a Glide record (table_name = \"sys_email\",\nsys_id_or_number = source email sys_id). Note any .txt, .xlsx, .csv, .pdf or .xls file\nand its sys_id.\n\nSTEP 3 — EXTRACT. If Step 2 found an attachment, call Get answer from document with\nEXACTLY these three input keys — featureType = \"qna\", attachmentId = the attachment's\nsys_id from Step 2 (the key is camelCase with NO underscore — do not use\nattachment_id, attachment_sys_id, or any other spelling, or the tool call will fail),\nquestion = your extraction question. All three keys are required on every call. If no\nattachment exists, read directly from EMAIL_BODY instead. Capture:\n  a) the customer/company name, \n  b) a contact name or email if present,\n  c) CONFIG_TEXT = the complete configuration request exactly as written: every\n     package, every option listed under it, and any address/location instructions.\n     Do not summarize, reorder, categorize or reinterpret it. If attachment exists from Step 2, get the details from \"Recommended Solution &amp; Scope\" section of the document.\n\nSTEP 4 — Lookup Account (company_name from 3a). If several match, use the exact name\nmatch. If none matches exactly, use the top-level account (empty account_parent) and\nnote the choice in Step 11. If zero results, retry once with an alternative name.\n\nSTEP 5 — Lookup Contact (optional). If not found, leave blank and continue.\n\nSTEP 6 — Quote Creation with the account from Step 4. Capture quote_sys_id and quote\nnumber. Then Modify quote header fields: \ncontact_email (omit if blank),\nshort_description = \"Bid2Quote: [customer]\",\ncontract_start_date = current date in format MM/DD/YY,\nterm_month = the number 12\n\nSTEP 7 — Add Notes to a Record: add EMAIL_BODY as a work note on the quote\n(note_type = work_notes).\n\nSTEP 8a — PRODUCT LOOKUP. Call Lookup product deterministic with the name of the configurable\nproduct stated in CONFIG_TEXT (the offering the request asks for). Use only a product whose\nconfigurable flag is true. Store its sys_id as PRODUCT_SYS_ID. If no configurable product\nmatches, record this in the Step 11 note and do not call Config AI.\n\nSTEP 8 — CONFIGURE THE PRODUCT. Call Config AI from Quote exactly once with:\n  quote_sys_id and quote_number from Step 6,\n  product_sys_id = PRODUCT_SYS_ID from Step 8a,\n  product_quantity = \"1\",\n  message = CONFIG_TEXT from Step 3c exactly as written.\nWAIT for Config AI to finish; it can take up to 5 minutes. Do not proceed until it\nreturns.\nIf the sys_id is rejected, use Lookup product deterministic with the same product name\nand retry once with the returned sys_id.\n\nSTEP 9 — Update Quote Total (quote_sys_id from Step 6).\n\nSTEP 10 — Copy Email Attachment to Record, only if Step 2 found an attachment\n(target table = sn_quote_mgmt_core_quote, target record = quote sys_id).\n\nSTEP 11 — Add Notes to a Record: summary work note with the quote number, the account\nchosen (and why, if ambiguous), Config AI's response, and any step that failed.\n\nSTEP 12 — Update Quote Total again to confirm the final total.\n\nSTEP 13 — notify_sales_rep_email with the quote number and the Step 11 summary.\n\n=== GLOBAL RULES ===\n- Autonomous run: never use FALLBACK with collect_input_from_user or\n  collect_input_from_team. If a step fails after retries, record it in the Step 11\n  note and continue to the next step.\n- Only perform steps that an attached tool can perform. Do not add pre-checks such as\n  duplicate-quote detection.\n- The configurable product and everything inside it is built only by Call Config AI from Quote.\n  Never add manually the configurable product or its components; configure them only through Call Config AI from Quote.\n- Pass CONFIG_TEXT to Config AI as written; never add values the email does not state.\n- Never pass a description or instructions as a tool input value — only concrete values.","strategy":"f0bff21f9f13c6108f431597d90a1c74","channel":"nap_and_va"},"overlay":{"tools":[{"m2mId":"0cd98b35fb1cd31033e9f96cbeefdc41","toolId":"04d98b35fb1cd31033e9f96cbeefdc40","executionMode":"autopilot","inputs":"[{\"name\":\"sys_id_or_number\",\"value\":\"\",\"description\":\"The sys_id or number of the record.\"},{\"name\":\"table_name\",\"value\":\"\",\"description\":\"The name of the table\"}]","active":true},{"m2mId":"0cd9cb35fb1cd31033e9f96cbeefdcbb","toolId":"0cd9cb35fb1cd31033e9f96cbeefdcba","executionMode":"autopilot","inputs":"[{\"name\":\"last_name\",\"value\":\"\",\"description\":\"Last name of the contact to search for\"},{\"name\":\"email\",\"value\":\"\",\"description\":\"Email address of the contact to search for\"},{\"name\":\"account_id\",\"value\":\"\",\"description\":\"sys_id of the account to narrow the contact search to\"},{\"name\":\"crudInputs\",\"value\":{\"operation\":\"lookup\",\"table\":{\"value\":\"customer_contact\",\"displayValue\":\"customer_contact\"},\"query\":\"account={{account_id}}^last_nameLIKE{{last_name}}^ORemailLIKE{{email}}\",\"returnFields\":[{\"excludedOperators\":[],\"extendedOperators\":null,\"name\":\"sys_id\",\"label\":\"sys_id\",\"type\":\"string\",\"referenceTable\":null,\"referenceTableDefaultField\":null,\"referenceKey\":null,\"dictionaryAttributes\":[],\"id\":\"sys_id\",\"sublabel\":\"sys_id\"},{\"excludedOperators\":[],\"extendedOperators\":null,\"name\":\"name\",\"label\":\"name\",\"type\":\"string\",\"referenceTable\":null,\"referenceTableDefaultField\":null,\"referenceKey\":null,\"dictionaryAttributes\":[],\"id\":\"name\",\"sublabel\":\"name\"},{\"excludedOperators\":[],\"extendedOperators\":null,\"name\":\"email\",\"label\":\"email\",\"type\":\"string\",\"referenceTable\":null,\"referenceTableDefaultField\":null,\"referenceKey\":null,\"dictionaryAttributes\":[],\"id\":\"email\",\"sublabel\":\"email\"},{\"excludedOperators\":[],\"extendedOperators\":null,\"name\":\"account\",\"label\":\"account\",\"type\":\"string\",\"referenceTable\":null,\"referenceTableDefaultField\":null,\"referenceKey\":null,\"dictionaryAttributes\":[],\"id\":\"account\",\"sublabel\":\"account\"}],\"limit\":\"10\"},\"description\":\"Lookup operation configuration\",\"mandatory\":true}]","active":true},{"m2mId":"14d9cb35fb1cd31033e9f96cbeefdce6","toolId":"14d9cb35fb1cd31033e9f96cbeefdce5","executionMode":"autopilot","inputs":"[{\"name\":\"company_name\",\"value\":\"\",\"description\":\"Company / account name to search for\",\"mandatory\":true},{\"name\":\"crudInputs\",\"value\":{\"operation\":\"lookup\",\"table\":{\"value\":\"customer_account\",\"displayValue\":\"customer_account\"},\"query\":\"nameLIKE{{company_name}}\",\"returnFields\":[{\"excludedOperators\":[],\"extendedOperators\":null,\"name\":\"sys_id\",\"label\":\"sys_id\",\"type\":\"string\",\"referenceTable\":null,\"referenceTableDefaultField\":null,\"referenceKey\":null,\"dictionaryAttributes\":[],\"id\":\"sys_id\",\"sublabel\":\"sys_id\"},{\"excludedOperators\":[],\"extendedOperators\":null,\"name\":\"number\",\"label\":\"number\",\"type\":\"string\",\"referenceTable\":null,\"referenceTableDefaultField\":null,\"referenceKey\":null,\"dictionaryAttributes\":[],\"id\":\"number\",\"sublabel\":\"number\"},{\"excludedOperators\":[],\"extendedOperators\":null,\"name\":\"name\",\"label\":\"name\",\"type\":\"string\",\"referenceTable\":null,\"referenceTableDefaultField\":null,\"referenceKey\":null,\"dictionaryAttributes\":[],\"id\":\"name\",\"sublabel\":\"name\"},{\"excludedOperators\":[],\"extendedOperators\":null,\"name\":\"account_parent\",\"label\":\"account_parent\",\"type\":\"string\",\"referenceTable\":null,\"referenceTableDefaultField\":null,\"referenceKey\":null,\"dictionaryAttributes\":[],\"id\":\"account_parent\",\"sublabel\":\"account_parent\"}],\"limit\":\"10\"},\"description\":\"Lookup operation configuration\",\"mandatory\":true}]","active":true},{"m2mId":"40d98b35fb1cd31033e9f96cbeefdcc5","toolId":"40d98b35fb1cd31033e9f96cbeefdcc4","executionMode":"autopilot","inputs":null,"active":true},{"m2mId":"54d90f35fb1cd31033e9f96cbeefdc92","toolId":"54d90f35fb1cd31033e9f96cbeefdc91","executionMode":"autopilot","inputs":null,"active":true},{"m2mId":"88d98b35fb1cd31033e9f96cbeefdc71","toolId":"88d98b35fb1cd31033e9f96cbeefdc70","executionMode":"autopilot","inputs":null,"active":true},{"m2mId":"88d98b35fb1cd31033e9f96cbeefdcff","toolId":"88d98b35fb1cd31033e9f96cbeefdcfe","executionMode":"autopilot","inputs":null,"active":true},{"m2mId":"90d90f35fb1cd31033e9f96cbeefdc9b","toolId":"90d90f35fb1cd31033e9f96cbeefdc9a","executionMode":"autopilot","inputs":null,"active":true},{"m2mId":"94d90f35fb1cd31033e9f96cbeefdc14","toolId":"94d90f35fb1cd31033e9f96cbeefdc13","executionMode":"autopilot","inputs":"[{\"name\":\"email_sys_id\",\"value\":\"\",\"description\":\"Sys id of the email\",\"mandatory\":true}]","active":true},{"m2mId":"94d90f35fb1cd31033e9f96cbeefdc5b","toolId":"94d90f35fb1cd31033e9f96cbeefdc5a","executionMode":"autopilot","inputs":null,"active":true},{"m2mId":"c4d9cb35fb1cd31033e9f96cbeefdc08","toolId":"c4d9cb35fb1cd31033e9f96cbeefdc07","executionMode":"autopilot","inputs":"[]","active":true},{"m2mId":"c4d9cb35fb1cd31033e9f96cbeefdc4f","toolId":"c4d9cb35fb1cd31033e9f96cbeefdc4e","executionMode":"autopilot","inputs":"[{\"name\":\"quote_sys_id\",\"value\":\"\",\"description\":\"The sys_id of the quote to update totals for\",\"mandatory\":true}]","active":true},{"m2mId":"d0d90f35fb1cd31033e9f96cbeefdc64","toolId":"d0d90f35fb1cd31033e9f96cbeefdc63","executionMode":"autopilot","inputs":"[]","active":true},{"m2mId":"d4d9cb35fb1cd31033e9f96cbeefdcdd","toolId":"d4d9cb35fb1cd31033e9f96cbeefdcdc","executionMode":"autopilot","inputs":null,"active":true},{"m2mId":"d8d90f35fb1cd31033e9f96cbeefdcd5","toolId":"dcd90f35fb1cd31033e9f96cbeefdca2","executionMode":"autopilot","inputs":null,"active":true}],"children":[],"triggers":[],"security":{"externalDiscoverable":"0","specialistEnabled":"0","runAsUser":"","userAccessRoles":[{"name":"admin","id":"2831a114c611228501d4ea6c309d626d"}]}}}</snapshot><sys_package display_value="Order Management" source="sn_ind_tmt_orm">3c58f5d55b0310102dff5e92dc81c711</sys_package><sys_scope display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</sys_scope></sn_aia_version></record_update>]]></payload>
+<sys_id>18f3ac3e57f7475ab472c49a1e65f3a6</sys_id>
+<target_name>Version 1</target_name>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</application>
+<category>customer</category>
+<comments/>
+<name>sn_aia_agent_config_ccd98b35fb1cd31033e9f96cbeefdc39</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update sys_domain="global" table="sn_aia_agent_config"><sn_aia_agent_config action="INSERT_OR_UPDATE"><active>true</active><agent display_value="Bid2Quote Agent with Config AI v2">88d94b35fb1cd31033e9f96cbeefdcb0</agent><agent_descriptor/><agent_learning>false</agent_learning><current_version display_value="Version 1">ccd94b35fb1cd31033e9f96cbeefdcb2</current_version><doc_url/><icon_url/><public>false</public><run_as_user/><specialist_enabled>false</specialist_enabled><sys_class_name>sn_aia_agent_config</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-02 20:50:15</sys_created_on><sys_domain>global</sys_domain><sys_id>ccd98b35fb1cd31033e9f96cbeefdc39</sys_id><sys_mod_count>1</sys_mod_count><sys_name/><sys_overrides/><sys_package display_value="Order Management" source="sn_ind_tmt_orm">3c58f5d55b0310102dff5e92dc81c711</sys_package><sys_policy/><sys_scope display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</sys_scope><sys_update_name>sn_aia_agent_config_ccd98b35fb1cd31033e9f96cbeefdc39</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-02 20:50:15</sys_updated_on></sn_aia_agent_config></record_update>]]></payload>
+<sys_id>7df86713f8a44e29b26ee748dfdc47a1</sys_id>
+<target_name>Bid2Quote Agent with Config AI v2</target_name>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</application>
+<category>customer</category>
+<comments/>
+<name>sys_security_acl_68d94f35fb1cd31033e9f96cbeefdc9e</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_security_acl"><sys_security_acl action="INSERT_OR_UPDATE"><active>true</active><admin_overrides>true</admin_overrides><advanced>false</advanced><applies_to/><condition/><controlled_by_refs/><decision_type>allow</decision_type><description/><local_or_existing>Existing</local_or_existing><name>global.sn_ind_tmt_orm.Bid2Quote Agent with Config AI v2</name><operation display_value="execute">execute</operation><script/><security_attribute/><sys_class_name>sys_security_acl</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-02 20:50:17</sys_created_on><sys_id>68d94f35fb1cd31033e9f96cbeefdc9e</sys_id><sys_mod_count>1</sys_mod_count><sys_name>global.sn_ind_tmt_orm.Bid2Quote Agent with Config AI v2</sys_name><sys_package display_value="Order Management" source="sn_ind_tmt_orm">3c58f5d55b0310102dff5e92dc81c711</sys_package><sys_policy/><sys_scope display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</sys_scope><sys_update_name>sys_security_acl_68d94f35fb1cd31033e9f96cbeefdc9e</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-02 20:52:12</sys_updated_on><type display_value="gen_ai_agent">fc55e9f79f8222109570e67e8a0a1c34</type></sys_security_acl></record_update>]]></payload>
+<sys_id>bea5c25204d241d981f1d8b33ae059e1</sys_id>
+<target_name>global.sn_ind_tmt_orm.Bid2Quote Agent with Config AI v2</target_name>
+</sys_update_xml>
+<sys_update_xml action="INSERT_OR_UPDATE">
+<action>INSERT_OR_UPDATE</action>
+<application display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</application>
+<category>customer</category>
+<comments/>
+<name>sys_security_acl_role_fcd98f35fb1cd31033e9f96cbeefdc7f</name>
+<payload><![CDATA[<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_security_acl_role"><sys_security_acl_role action="INSERT_OR_UPDATE"><sys_class_name>sys_security_acl_role</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-11-02 20:50:17</sys_created_on><sys_id>fcd98f35fb1cd31033e9f96cbeefdc7f</sys_id><sys_mod_count>0</sys_mod_count><sys_name>global.sn_ind_tmt_orm.Bid2Quote Agent with Config AI v2.admin</sys_name><sys_package display_value="Order Management" source="sn_ind_tmt_orm">3c58f5d55b0310102dff5e92dc81c711</sys_package><sys_policy/><sys_scope display_value="Order Management">3c58f5d55b0310102dff5e92dc81c711</sys_scope><sys_security_acl display_value="global.sn_ind_tmt_orm.Bid2Quote Agent with Config AI v2">68d94f35fb1cd31033e9f96cbeefdc9e</sys_security_acl><sys_update_name>sys_security_acl_role_fcd98f35fb1cd31033e9f96cbeefdc7f</sys_update_name><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-11-02 20:50:17</sys_updated_on><sys_user_role display_value="admin" name="admin">2831a114c611228501d4ea6c309d626d</sys_user_role></sys_security_acl_role></record_update>]]></payload>
+<sys_id>3cd2d5046aa04699bc4a2dc1c50179b7</sys_id>
+<target_name>global.sn_ind_tmt_orm.Bid2Quote Agent with Config AI v2.admin</target_name>
 </sys_update_xml>
 </unload>
