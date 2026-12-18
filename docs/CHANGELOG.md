@@ -14,26 +14,16 @@ File: update-sets/UPDATE-XXX-short-name.xml
 
 ---
 
-## UPDATE-043-deal-score-agent (2026-12-16)
-Domain: Sales CRM (Quote Management, AI Agents)
-Instance: opmsalescrmstage (built and tested); generalised from the Verizon agent on ali-verizondemo (`3b7ada10fbc8531033e9f96cbeefdc0e`)
-What: **Deal Score Agent, generic for any product catalog.** A seller runs it on a quote. It reads the quote, finds comparable closed deals, benchmarks line prices, scores 4 evenly weighted dimensions (pricing confidence vs the Deal Desk PTI floor, profitability vs the margin target, competitive position, win likelihood), returns one Green/Yellow/Red narrative with one recommended action, writes a Deal Score row and a work note, and writes score, margin and win likelihood back to the quote header.
-- Agent, 6 script tools, tool links, config, Version 1 (Global).
-- Tables `Deal Score` and `Market Rate Benchmark`, 6 quote fields, 13 `x_dealscore.*` properties (Quote Management Application). 96 records, no data.
-Generalised from the Verizon agent (scoring, weights, bands and escalation unchanged):
-- Comparables: real closed quotes by state (`x_dealscore.won_states` accepted,completed,closed; `lost_states` rejected,canceled,expired), most recent `comparable_limit` (100); `[DEMO_SEED]` tag still honoured and overrides state. Credible margin only (0 < margin < 100); PTI falls back to margin minus overhead.
-- Benchmark per offering: `Market Rate Benchmark` row (new reference `u_product_offering`, else the `u_offering` name), else median unit price on won quotes (needs `min_benchmark_samples`, default 2), else the modeled -6% gap.
-- Removed the Xfinity/Streaming resale check and all telco/Verizon wording; `x_verizon.*` became `x_dealscore.*`; Get Quote Context returns `gp_target` and `pti_floor` so the narrative cites the real thresholds.
-- Dropped the 17 telco benchmark rows and the 8 seed quotes from the set (they were stage-bound).
-Why: the Verizon build only worked on a telco catalog (benchmark matched offering names exactly, comparables were 8 tagged fake quotes).
-Test (stage, QT0001212, margin 38%, TCV $120K, 3 offerings): tools run in agent order returned PTI 21%, Below Deal Desk minimum, Escalate to Deal Desk, composite 62 (Yellow), 20 comparable candidates (real won quotes plus tagged seeds); benchmark fell back to the modeled gap because those offerings have fewer than 2 won lines. On real won quote QT0001070 the benchmark derived medians from won deals (n=2 to 4): at_market, gap 0%. The earlier run on the Verizon-faithful version also wrote the Deal Score row and the quote score/margin/win-likelihood fields. The agent itself was **not** run end to end: `snow_invoke_agent` returns 404 on stage.
-File: update-sets/UPDATE-043-deal-score-agent.xml
-Caveats:
-- Table names keep `u_x_verizon` (renaming tables was not worth the risk); labels are generic.
-- A fresh instance with no closed quotes gets a modeled benchmark and no win-likelihood score until it has some; with no lost quotes win likelihood is high.
-- Agent is Global scope; on ali-verizondemo it is Quote Management Application.
-- Stage still holds the telco benchmark rows, 8 `[DEMO_SEED]` quotes, test quote QT0001212 and its Deal Score rows; none are in the set.
-- Not import-tested on a second instance.
+## UPDATE-042-bid2quote-config-ai-agent (2026-12-16) - WIP, not deployable
+Domain: Sales CRM (Order Management)
+Instance: ali-verizondemo (read-only capture; a temporary update set `UPDATE-042-tools-and-flows` was created there and left as-is)
+What: Bid2Quote Agent with Config AI v2 (agent, 15 tool links, 6 custom tool records). Made generic: the fixed Telco bundle product sys_id and name are replaced by a lookup of the configurable product named in the request, and "managed connectivity" / CPE wording is removed.
+Why: capture the agent so it can be deployed to a fresh instance.
+Prerequisites (see README): 9 vendor-owned flow and action records the agent calls, from the CPQ Config Agent A2A, Platform AI Agents and Skills and AI agents and skills for Quote Management applications. Not exported from this project. The target instance must have them installed; the agent cannot complete a run without them.
+Not tested: no import, no run. Needs the AI agents and skills for Quote Management plugin.
+File: update-sets/UPDATE-042-bid2quote-config-ai-agent.xml
+
+---
 
 ## UPDATE-041-cost-plus-pricing (2026-12-15)
 Domain: Sales CRM (Price Management)
