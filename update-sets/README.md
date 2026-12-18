@@ -41,7 +41,7 @@ file's only one), then the scoped ones.
 Prerequisites: plugins installed. Users, groups, product offerings and price lists must be seeded
 with opmsalescrm1's sys_ids before 006, 010, 011, 012 and 020, because those records reference them.
 
-`004 → 005 → 013 → 006 → 007 → 008 → 009 → 010 → 020 → 011 → 012 → 014 → 015 → 016 → 017 → 018 → 019 → 022 → 023 → 024 → 028 → 029 → 030 → 032 → 033 → 035 → 036 → 037 → 038 → 039 → 040 → 041`
+`004 → 005 → 013 → 006 → 007 → 008 → 009 → 010 → 020 → 011 → 012 → 014 → 015 → 016 → 017 → 018 → 019 → 022 → 023 → 024 → 028 → 029 → 030 → 032 → 033 → 035 → 036 → 037 → 038 → 039 → 040 → 041 → 043`
 
 033 needs only the Sales Common and Sales Territory Management plugins (OOB roles, `TerritoryUtil`, membership tables). Commit it after 005. It references no seeded sys_ids.
 
@@ -58,6 +58,8 @@ with opmsalescrm1's sys_ids before 006, 010, 011, 012 and 020, because those rec
 041 must come **after 037**: 037 ships the extension instance (`sn_csm_pricing.ListPriceExtensionPoint`, order 50) that calls `DemoListPriceImplementation`, and 041 **supersedes 037's copy of that script include** (same sys_id, so the later commit wins; 037's version has no cost-plus branch). It needs Price Management and Decision Tables (`sn_dt`), and the seed product offerings: the decision rows and the script include name the Solana Conference 1-Day Pass (`eccb6904…`) and 3-Day Pass (`fccba904…`) by sys_id (seed `450`). The calculation reads the cost from the cost book, so the seed's cost book lines (`530`: 1-Day Pass 800, 3-Day Pass 4000) must be loaded, otherwise cost is 0 and the line keeps the OOB list price. Expected list prices: 1-Day Pass 800 x 1.5 = 1200, 3-Day Pass 4000 x 1.3 = 5200. Not deployed or tested on another instance yet.
 
 038 and 039 need the AI Agents platform (`sn_aia`, Now Assist) and Quote Management. They reference no seeded sys_ids: the tools look quotes up by number. Their data-access role mappings name OOB roles from the CRM plugins (038's from many: CSM invoice, RMA, pricing, CPQ integration, Outlook, sequences, touchpoints, context rules), so on an instance without one of those plugins Preview shows a missing reference for that mapping. 038's workflow UI action uses `sn_uxc_gen_ai.UXCTriggerUtils`.
+
+043 needs the AI Agents platform (`sn_aia`) and Quote Management. Commit `[Global]` first, then `[Quote Management Application]`. It carries no data and references no seeded sys_ids, so it works on any catalog. Its comparables and benchmark read the instance's own closed quotes: with no won quotes there is no benchmark (modeled gap, -6%) and win likelihood is not scored; with no lost quotes win likelihood trends high. To demo the lost-deal and below-floor stories, load closed lost quotes or `[DEMO_SEED]`-tagged quotes (`[DEMO_SEED][OUTCOME=won|lost][LOSS_REASON=...][Account] text`, with `total_margin_percentage` and `u_pti_percent_demo` on the header). Optional `Market Rate Benchmark` rows override the won-deal median per offering. The agent needs the 'Submit for Approval' UI action that already exists on the quote.
 
 018 (UI16 banner image) has no dependencies and can be committed at any point. 019 (pricing matrix
 states) must come after 011: it drafts the OOB v2 matrices so 011's custom versions are the live ones. 020 (approval approvers) goes right after 010, whose rules it references.
